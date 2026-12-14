@@ -1,0 +1,24 @@
+digraph G {graph [bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", fontsize=15, labelloc="t", labeljust="l"];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, margin="0.16,0.12", color="#CBD5E1", fillcolor="#F5F7FA", fontcolor="#24384D"];
+edge [color="#6C8797", penwidth=1.5, arrowsize=0.7, fontname="Arial", fontsize=9, fontcolor="#52677B"];
+
+ rankdir=LR; label="Temporal relationship example: moving a module from one pack to another";
+ old [label="Pack A contains Module M
+valid_from = 2024-01-01
+valid_to = 2025-03-01", fillcolor="#EDF4FD", color="#86A8D4"];
+ transfer [label="Transfer service
+BEGIN IMMEDIATE
+close old + insert new
+commit atomically", fillcolor="#FFF5E6", color="#D3AE73"];
+ new [label="Pack B contains Module M
+valid_from = 2025-03-01
+valid_to = NULL", fillcolor="#EAF5F1", color="#78A995"];
+ old->transfer->new;
+ current [label="CURRENT
+Pack B", fillcolor="#EAF5F1", color="#78A995"];
+ asof [label="AS_OF 2024-09-01
+Pack A", fillcolor="#EDF4FD", color="#86A8D4"];
+ all [label="ALL
+Pack A and Pack B history", fillcolor="#F4F6F8"];
+ new->current [style=dashed];old->asof [style=dashed];old->all [style=dashed];new->all [style=dashed];
+}

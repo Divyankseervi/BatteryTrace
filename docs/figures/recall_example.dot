@@ -1,0 +1,15 @@
+digraph G {graph [bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", fontsize=15, labelloc="t", labeljust="l"];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, margin="0.16,0.12", color="#CBD5E1", fillcolor="#F5F7FA", fontcolor="#24384D"];
+edge [color="#6C8797", penwidth=1.5, arrowsize=0.7, fontname="Arial", fontsize=9, fontcolor="#52677B"];
+
+ rankdir=LR; label="Worked example: upstream trace from batch NC-2024-W03";
+ batch [label="Batch
+NC-2024-W03", fillcolor="#14263C", fontcolor="white", color="#14263C"];
+ c1 [label="CELL-1001-A1", fillcolor="#EDF4FD", color="#86A8D4"];
+ c2 [label="CELL-1001-A2", fillcolor="#EDF4FD", color="#86A8D4"];
+ mod [label="MOD-1001-A", fillcolor="#EAF5F1", color="#78A995"];
+ pack [label="PACK-1001
+72 kWh · NMC", fillcolor="#EAF5F1", color="#78A995"];
+ veh [label="VEH-2048", fillcolor="#FFF5E6", color="#D3AE73"];
+ batch->c1 [style=dashed];batch->c2 [style=dashed];c1->mod;c2->mod;mod->pack;pack->veh;
+}

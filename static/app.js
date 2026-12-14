@@ -232,7 +232,7 @@ async function route() {
 
 async function routeOnce() {
   const { name, arg, qs } = parseHash();
-  $$('.nav a').forEach(a => { if (a.dataset.route === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $$('.nav a, .bt-nav a').forEach(a => { if (a.dataset.route === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#title').textContent = ROUTES[name][0];
   $('#purpose').textContent = ROUTES[name][1];
   document.title = `${ROUTES[name][0]} · BatteryTrace`;

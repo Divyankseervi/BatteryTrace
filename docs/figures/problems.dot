@@ -1,0 +1,19 @@
+digraph G {graph [bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", fontsize=15, labelloc="t", labeljust="l"];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, margin="0.16,0.12", color="#CBD5E1", fillcolor="#F5F7FA", fontcolor="#24384D"];
+edge [color="#6C8797", penwidth=1.5, arrowsize=0.7, fontname="Arial", fontsize=9, fontcolor="#52677B"];
+
+ rankdir=TB; label="The five selected problems and their implemented solutions";
+ core [label="BatteryTrace
+identity + lineage + evidence", fillcolor="#14263C", fontcolor="white", color="#14263C", fontsize=13];
+ p1 [label="1. Passport history fragmented
+Passport versions + predecessor chain", fillcolor="#EAF5F1", color="#78A995"];
+ p2 [label="2. Component placement changes
+Dated relationships [from, to)", fillcolor="#EDF4FD", color="#86A8D4"];
+ p3 [label="3. Recall propagation across levels
+Recursive CTE + time modes + warnings", fillcolor="#FFF5E6", color="#D3AE73"];
+ p4 [label="4. Event history can be altered
+Append-only rows + SHA-256 chain", fillcolor="#EDF4FD", color="#86A8D4"];
+ p5 [label="5. Legacy defects remain in DB
+Seven data-quality rules + bounded repair", fillcolor="#FFF0EF", color="#D18A83"];
+ {rank=same;p1;p2;p3;p4;p5}; core->p1;core->p2;core->p3;core->p4;core->p5;
+}

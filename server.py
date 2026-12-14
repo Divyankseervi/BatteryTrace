@@ -19,6 +19,7 @@ PORT = int(os.environ.get('PORT', '8000'))
 ALLOW_CORS = os.environ.get('ALLOW_CORS', '0') == '1'
 MAX_BODY = 20000
 STATIC = {'app.css': 'text/css; charset=utf-8', 'app.js': 'application/javascript; charset=utf-8',
+          'redesign.css': 'text/css; charset=utf-8', 'redesign.js': 'application/javascript; charset=utf-8',
           'lab.js': 'application/javascript; charset=utf-8', 'erd.svg': 'image/svg+xml',
           'config.js': 'application/javascript; charset=utf-8'}
 CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

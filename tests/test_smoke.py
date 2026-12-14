@@ -8,7 +8,7 @@ class BatteryTraceSmokeTest(ServerCase):
         self.assertEqual(st, 200); self.assertTrue(health['ok']); self.assertTrue(health['synthetic_data'])
         st, html, _ = self.get('/')
         self.assertIn('BatteryTrace', html); self.assertIn('Synthetic', html)
-        for f in ('app.css', 'app.js', 'lab.js'):
+        for f in ('app.css', 'app.js', 'lab.js', 'redesign.css', 'redesign.js'):
             st, body, h = self.get('/static/' + f)
             self.assertEqual(st, 200, f)
 

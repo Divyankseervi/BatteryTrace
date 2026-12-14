@@ -1,0 +1,49 @@
+{
+  "product": "BatteryTrace",
+  "design_direction": "Evidence-aware operations workspace; restrained, readable, data-first",
+  "colors": {
+    "sidebar": "#101C2E",
+    "ink": "#152336",
+    "muted": "#64748B",
+    "canvas": "#F5F7FA",
+    "surface": "#FFFFFF",
+    "border": "#E4EAF0",
+    "accent": "#237B65",
+    "accentSoft": "#EAF5F1",
+    "warning": "#A96D20",
+    "warningSoft": "#FFF5E6",
+    "danger": "#B84949",
+    "dangerSoft": "#FFF0EF",
+    "info": "#356FBD",
+    "infoSoft": "#EDF4FD"
+  },
+  "typography": {
+    "primary": "Inter",
+    "fallback": ["ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+    "mono": ["ui-monospace", "SFMono-Regular", "Consolas", "monospace"],
+    "scale": {"display": 28, "pageTitle": 26, "section": 13, "body": 12, "label": 9}
+  },
+  "radii": {"card": 15, "control": 8, "pill": 30},
+  "spacing": [4, 8, 12, 16, 20, 24, 32, 40],
+  "components": [
+    "Sidebar navigation", "Sticky workspace header", "Dataset environment indicator", "Role selector (demo only)",
+    "Metric card with source definition", "Status distribution bar", "Attention finding card", "Search/filter toolbar",
+    "Data table with empty/loading/error states", "Asset identity card", "Dated lineage node", "Lifecycle timeline",
+    "Passport version list", "Hash verification state", "Data-quality finding row", "Action dialog with validation"
+  ],
+  "screens": [
+    {"name": "Fleet overview", "node_id": "3:2", "data": ["/api/summary", "/api/events", "/api/assets"], "primary_job": "Understand the dataset and navigate to an action"},
+    {"name": "Asset detail", "node_id": "3:91", "data": ["/api/lineage/{asset_code}", "/api/assets"], "primary_job": "Inspect identity, passport, relationships, diagnostics and history"},
+    {"name": "Recall analysis", "node_id": "3:174", "data": ["/api/recall", "/api/recall.csv"], "primary_job": "Find recorded connected assets and review uncertainty"},
+    {"name": "Event ledger", "node_id": "3:249", "data": ["/api/events", "/api/audit/verify"], "primary_job": "Inspect events and verify stored hash-chain integrity"},
+    {"name": "Data quality", "node_id": "3:325", "data": ["/api/issues", "/api/rules", "/api/relationships/close"], "primary_job": "Review rule findings and perform only supported corrections"}
+  ],
+  "content_rules": [
+    "Never use illustrative numbers as live KPIs.",
+    "Render missing values as Not recorded or an em dash.",
+    "Label synthetic records and demonstration roles clearly.",
+    "Do not call self-reported evidence verified.",
+    "Do not show a repair action unless the backend implements it.",
+    "Show current and historical relationships separately."
+  ]
+}

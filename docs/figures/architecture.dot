@@ -1,0 +1,26 @@
+digraph G {graph [bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", fontsize=15, labelloc="t", labeljust="l"];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, margin="0.16,0.12", color="#CBD5E1", fillcolor="#F5F7FA", fontcolor="#24384D"];
+edge [color="#6C8797", penwidth=1.5, arrowsize=0.7, fontname="Arial", fontsize=9, fontcolor="#52677B"];
+
+ rankdir=LR; label="BatteryTrace application architecture (current implementation)";
+ browser [label="Browser
+HTML / CSS / vanilla JS", fillcolor="#EAF5F1", color="#78A995"];
+ server [label="Python HTTP server
+ThreadingHTTPServer
+127.0.0.1:8000", fillcolor="#EDF4FD", color="#86A8D4"];
+ services [label="Application services
+validation · transactions
+read models · exports", fillcolor="#EAF5F1", color="#78A995"];
+ domain [label="Domain rules
+state machine · role matrix
+hierarchy validation", fillcolor="#FFF5E6", color="#D3AE73"];
+ sqlite [label="SQLite database
+schema · indexes · views
+triggers and synthetic seed", fillcolor="#14263C", fontcolor="white", color="#14263C"];
+ audit [label="SHA-256 event chain
+append-only triggers
+verification", fillcolor="#EDF4FD", color="#86A8D4"];
+ neo [label="Optional Neo4j read projection
+not required for startup", style="rounded,dashed,filled", fillcolor="#F4F6F8"];
+ browser->server->services; services->domain; services->sqlite; domain->sqlite; sqlite->audit [dir=both]; sqlite->neo [style=dashed,label="optional sync"];
+}

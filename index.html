@@ -1,43 +1,64 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BatteryTrace · EV Battery Lifecycle Traceability &amp; Digital Passport</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔋</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=2.4">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2e">
+  <meta name="description" content="BatteryTrace - battery lifecycle records, component lineage, recall analysis and event integrity.">
+  <title>BatteryTrace | Lifecycle intelligence</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='24' width='76' height='54' rx='10' fill='%232b8a70'/><rect x='88' y='40' width='7' height='22' rx='3' fill='%232b8a70'/><path d='M50 32 34 54h13l-3 17 23-27H54l5-12z' fill='white'/></svg>">
+  <link rel="stylesheet" href="/static/app.css?v=3.0">
+  <link rel="stylesheet" href="/static/redesign.css?v=1.0">
 </head>
 <body>
-<div class="shell">
-  <aside class="side">
-    <div class="brand"><b>BatteryTrace</b><span>Lifecycle Traceability &amp; Digital Passport</span></div>
-    <nav class="nav" aria-label="Main">
-      <a href="#/overview" data-route="overview">Overview</a>
-      <a href="#/assets" data-route="assets">Assets</a>
-      <a href="#/lineage" data-route="lineage">Asset &amp; lineage</a>
-      <a href="#/recall" data-route="recall">Recall simulation</a>
-      <a href="#/ledger" data-route="ledger">Event ledger</a>
-      <a href="#/quality" data-route="quality">Data quality <span class="count" id="navCount" aria-label="open findings"></span></a>
-      <a href="#/lab" data-route="lab">Architecture lab</a>
-    </nav>
-    <div class="side-foot">Distributed Multi-Tier Architecture<br>High Availability · Tamper-Evident Ledger<br>Synthetic demonstration data.</div>
-  </aside>
-  <div class="main">
-    <div class="banner" role="note">BatteryTrace Prototype (Synthetic Data). Multi-tier architecture, digital battery passports &amp; tamper-evident event ledger.</div>
-    <header class="top">
-      <div><h1 id="title">Overview</h1><p id="purpose"></p></div>
-      <div class="actor-box"><label for="actor">Acting as</label><select id="actor"></select></div>
-    </header>
-    <div id="flash" class="live" role="status" aria-live="polite"></div>
-    <main id="page" tabindex="-1"></main>
+  <div class="bt-shell">
+    <aside class="bt-sidebar">
+      <a class="bt-brand" href="#/overview" aria-label="BatteryTrace overview">
+        <span class="bt-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M17.8 2.8 7.2 17h7.1l-.8 12.2L25 14.1h-7.3l.1-11.3Z" fill="currentColor"/></svg></span>
+        <span><b>BatteryTrace</b><small>Lifecycle intelligence</small></span>
+      </a>
+      <div class="bt-nav-label">WORKSPACE</div>
+      <nav class="bt-nav" aria-label="Main navigation">
+        <a href="#/overview" data-route="overview"><span class="bt-nav-icon">◫</span>Overview</a>
+        <a href="#/assets" data-route="assets"><span class="bt-nav-icon">▦</span>Asset register</a>
+        <a href="#/lineage" data-route="lineage"><span class="bt-nav-icon">⌘</span>Asset lineage</a>
+        <a href="#/recall" data-route="recall"><span class="bt-nav-icon">◎</span>Recall analysis</a>
+        <a href="#/ledger" data-route="ledger"><span class="bt-nav-icon">≋</span>Event ledger</a>
+        <a href="#/quality" data-route="quality"><span class="bt-nav-icon">◇</span>Data quality <span class="bt-nav-count" id="navCount"></span></a>
+      </nav>
+      <div class="bt-nav-label bt-nav-label-secondary">ENGINEERING</div>
+      <nav class="bt-nav" aria-label="Engineering navigation">
+        <a href="#/lab" data-route="lab"><span class="bt-nav-icon">⌘</span>System &amp; data model</a>
+      </nav>
+      <div class="bt-sidebar-spacer"></div>
+      <div class="bt-prototype-card" role="note">
+        <span class="bt-prototype-dot"></span>
+        <div><b>Local prototype</b><small>Synthetic records · SQLite</small></div>
+      </div>
+      <div class="bt-sidebar-foot">BatteryTrace · Engineering build<br>Not a production compliance system</div>
+    </aside>
+
+    <div class="bt-main-column">
+      <header class="bt-topbar">
+        <div class="bt-breadcrumb"><span>BatteryTrace</span><span class="bt-crumb-sep">/</span><b id="title">Overview</b></div>
+        <div class="bt-topbar-right">
+          <span class="bt-env"><i></i> LOCAL DATASET</span>
+          <label class="bt-actor-wrap" for="actor"><span>Workspace role</span><select id="actor" aria-label="Choose demonstration role"></select></label>
+          <span class="bt-avatar" aria-hidden="true">BT</span>
+        </div>
+      </header>
+      <div class="bt-page-wrap">
+        <div class="bt-page-intro"><div><p class="bt-eyebrow">BATTERY LIFECYCLE WORKSPACE</p><p id="purpose" class="bt-page-purpose">Inspect assets, relationships and lifecycle evidence.</p></div><span class="bt-local-tag">SAMPLE WORKSPACE</span></div>
+        <div id="flash" class="live" role="status" aria-live="polite"></div>
+        <main id="page" class="bt-page" tabindex="-1"></main>
+        <footer class="bt-footer"><span>BatteryTrace engineering prototype</span><span>Records shown here are synthetic unless replaced with verified source data.</span></footer>
+      </div>
+    </div>
   </div>
-</div>
-<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="/static/config.js"></script>
-<script src="/static/lab.js?v=2.4"></script>
-<script src="/static/app.js?v=2.4"></script>
+  <dialog id="dlg" aria-labelledby="bt-dialog-title" class="bt-dialog"></dialog>
+  <script src="/static/config.js"></script>
+  <script src="/static/lab.js?v=3.0"></script>
+  <script src="/static/app.js?v=3.0"></script>
+  <script src="/static/redesign.js?v=1.0"></script>
 </body>
 </html>

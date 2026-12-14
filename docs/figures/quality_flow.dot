@@ -1,0 +1,21 @@
+digraph G {graph [bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", fontsize=15, labelloc="t", labeljust="l"];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, margin="0.16,0.12", color="#CBD5E1", fillcolor="#F5F7FA", fontcolor="#24384D"];
+edge [color="#6C8797", penwidth=1.5, arrowsize=0.7, fontname="Arial", fontsize=9, fontcolor="#52677B"];
+
+ rankdir=LR; label="Data-quality review and bounded correction";
+ db [label="Existing database
+may contain legacy defects", fillcolor="#14263C", fontcolor="white", color="#14263C"];
+ rules [label="Seven rules
+DQ-001 … DQ-007", fillcolor="#EDF4FD", color="#86A8D4"];
+ finding [label="Finding payload
+rule + severity + asset
+evidence + suggestion + limitation", fillcolor="#FFF5E6", color="#D3AE73"];
+ review [label="Human evidence review", fillcolor="#F4F6F8"];
+ action [label="DQ-002 only
+close selected open link
+append correction event", fillcolor="#EAF5F1", color="#78A995"];
+ notauto [label="Other rules
+review / investigate
+no generic auto-fix", fillcolor="#FFF0EF", color="#D18A83"];
+ db->rules->finding->review;review->action;review->notauto;
+}

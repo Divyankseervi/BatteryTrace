@@ -1,0 +1,24 @@
+digraph G {graph [bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", fontsize=15, labelloc="t", labeljust="l"];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, margin="0.16,0.12", color="#CBD5E1", fillcolor="#F5F7FA", fontcolor="#24384D"];
+edge [color="#6C8797", penwidth=1.5, arrowsize=0.7, fontname="Arial", fontsize=9, fontcolor="#52677B"];
+
+ rankdir=LR; label="Tamper-evident event chain (not a blockchain and not proof of truth)";
+ gen [label="Genesis
+H0 = 000…000", fillcolor="#F4F6F8"];
+ e1 [label="Event 1
+canonical fields", fillcolor="#EDF4FD", color="#86A8D4"];
+ h1 [label="SHA-256
+H1 = hash(H0 | E1)", fillcolor="#EAF5F1", color="#78A995"];
+ e2 [label="Event 2
+canonical fields", fillcolor="#EDF4FD", color="#86A8D4"];
+ h2 [label="SHA-256
+H2 = hash(H1 | E2)", fillcolor="#EAF5F1", color="#78A995"];
+ verify [label="Verifier recomputes
+predecessor + digest
+reports first broken row", fillcolor="#14263C", fontcolor="white", color="#14263C"];
+ limits [label="Limits
+Input facts can be false
+Admin can rebuild DB
+Tail truncation needs external anchor", fillcolor="#FFF0EF", color="#D18A83"];
+ gen->h1;e1->h1;h1->h2;e2->h2;h2->verify;verify->limits [style=dashed];
+}
