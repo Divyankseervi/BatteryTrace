@@ -1,4 +1,4 @@
-17 December 2026 IST | python scripts/verify_vercel.py https://batterytrace-nexus-divyank.vercel.app
+17 December 2026 IST | Live Chromium regression, graph and recovery checks
 Chromium 145.0.7632.6 https://batterytrace-nexus-divyank.vercel.app
 overview Workspace overview · BatteryTrace overview
 assets Asset register · BatteryTrace assets
@@ -19,9 +19,9 @@ tab-exp Benchmark Environment
 
 2026-10-27T18
 tab-policy Global Battery Passport Policies & O
-tab-neo4j Optional Neo4j Graph Projection
+tab-neo4j Neo4j graph lineage
 
-SQL
+SQLite remains
 n-overview BatteryTrace Nexus | Intelligence Console overview
 PASS filtered CSV
 n-registry BatteryTrace Nexus | Intelligence Console registry
@@ -44,17 +44,27 @@ PASS RECYCLED PACK-5001 RECYCLED
 PASS no uncaught page errors
 PASS reload persistence, original chain 21 fresh browser 15
 PASS hosted query restrictions
+PASS Connected to Neo4j Community 5.26.0 · workspace isolated
+PASS projected 22 assets and 14 relationships
+PASS down PACK-1001 4 paths to include CELL-1001-A1
+PASS up CELL-1001-A1 3 paths to include VEH-2048
+PASS service role denied graph sync
+PASS recovery file created before write restored latest audit hash in clean browser, invalid key rejected
+200
+21 True
+PASS legacy 21-event workspace retained across deployments and transferred module isolated in Neo4j
 
-SHA-256 of live browser captures in Figures 19–30
-6eec5e0ee6cbf5e3a03359244ef345af1d69e24ec87cc53db6f5fe14208cae1a  assets.png
-b88d077391a598c8209a12914e5bdc22039cf00c2776747a295777caf965859e  lab.png
-52b9eecbe318794b36cff5252e15431856a853028a5437f12c1f98eb01fc3560  ledger.png
-c6b7df4357859494db072fef72dfcad62fde2d62aea964dd4bff86a302af35c2  lineage.png
-915ef5e04aa2a5676c9263c00b6dd62304992a1ed0ae663db162798eaffc633b  n-architecture.png
-70e9a297921ac8898dcb4ca05d3063648a66aa8cdf82fa9c1d7345c7003992e5  n-audit.png
-79744969cbe47dc14880b43f32ca124dba77e0f69a4ad0acf36c20d38285bccd  n-overview.png
-2a8dcf8987f97199130c2d67d470f18e76ff42770bf94cc3552f15b71b289358  n-recall.png
-748a67c7b71a69a0cad02336f37614a2bfed5391b92674ada7357c2982701f9a  n-registry.png
-752df08c75626c79b4bd68d0818be71f4af4695fa2954c0adf42801069a70e7c  overview.png
-b4ea624de7fc27ba26d35b24daa8c1c52673fac46abca5fb61a3cfc1e03b5d52  quality.png
-f753f76c752f5591e9f955b219812fad5f2db217b424d04e9c7ea80d8c68309d  recall.png
+SHA-256 of Figures 19–31
+8a36f65495e1c6be1783e95a6eeb5ee4247aab905fb739aed7c7e75aeba7fc05  assets.png
+87feda34f5ec02cbb430b793f476d40c0b196332d14720ab1e553221c23d1a58  graph.png
+9736aff0449a08f69ca3b5f4891cd6906d29af30af0304fafa4b5a4d047a7466  lab.png
+e21fefbf3771b2f0b33b915c66f9ced804172f02fbe23016d00c762e9f9fd005  ledger.png
+7ba6d65f4b43487b59583f945e062716458020eed4908cf3ba80a9352e9e9bc0  lineage.png
+6cc0e1c501043c70a1709313f87761bc0722f0cf40c5a26e047529f22747f681  n-architecture.png
+ca360fc7b7374385109c31b3e0989264d532b7d1005dd6df98b5a3998c89b69d  n-audit.png
+b6344b0b4283ba72143b070650b6e5bcb509e0785833685233263ca66e8c16a0  n-overview.png
+e62201eadbec05bb54021ee27299248f5e1a30348ce87559ebb6c393cf807e5d  n-recall.png
+994e1740f8b16215119536e39db8584577121c0f9bcfc604b038ba5dba8e47d8  n-registry.png
+eb1cce3b2e482bac502d103dbcc67adb1189bd492a5e527188815f29f9babc45  overview.png
+d4da136520cf1426dd61f5b5fe3b3b8fa2061afc5defd996e777946a350bc412  quality.png
+35fd598c7ae91e904841f5d8c70de8ad61947baacb9494e48d331990014feef2  recall.png

@@ -1,0 +1,13 @@
+<dialog class="bt-dialog" id="keyDialog" aria-labelledby="keyTitle">
+  <div class="bt-dialog-head"><h2 id="keyTitle">Workspace recovery</h2><form method="dialog"><button class="btn">Close</button></form></div>
+  <div class="bt-dialog-body">
+    <p class="full">Changes save automatically. Keep a private key file to reopen this workspace on another browser or after clearing cookies. Anyone with it can read and change your records.</p>
+    <button class="btn primary full" type="button" id="keyDownload">Download recovery key</button>
+    <label class="full" for="keyFile">Restore a saved workspace</label>
+    <input class="field full" id="keyFile" type="file" accept=".txt">
+    <p class="full">Restoring switches workspaces. Download the current key first if you want to return.</p>
+    <button class="btn full" id="keyRestore" type="button">Restore from file</button>
+    <div class="bt-dialog-error full" role="status" id="keyStatus"></div>
+  </div>
+</dialog>
+<script src="/static/workspace.js"></script>

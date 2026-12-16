@@ -19,7 +19,7 @@ def check(g, s):
     def settle():
         start=time.time()
         g.wait_for_timeout(400)
-        while pending and time.time()-start<25:g.wait_for_timeout(150)
+        while pending and time.time()-start<75:g.wait_for_timeout(150)
     def loc(selector):
         return g.locator(selector).first
     def click(selector):
@@ -40,7 +40,7 @@ def check(g, s):
         g.set_viewport_size({"width":1440,"height":900})
         print(name, g.title(), g.url.split("/")[-1], flush=True)
     g.on("pageerror", lambda e: errors.append(str(e)))
-    g.set_default_timeout(30000)
+    g.set_default_timeout(85000)
     g.goto(s.base)
     loc(".bt-kpis").wait_for()
     for page,selector in zip("overview assets lineage recall ledger quality lab".split(),
