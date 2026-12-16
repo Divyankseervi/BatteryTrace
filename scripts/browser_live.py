@@ -9,20 +9,28 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from harness import ServerCase
 
-out = Path(sys.argv[1] if len(sys.argv)>1 else "browser-evidence")
-out.mkdir(exist_ok=True)
+out = Path("browser-evidence")
 errors = []
 def check(g, s):
+    import time
+    pending=set()
+    g.on("request",lambda r:pending.add(r) if r.resource_type in ("fetch","xhr") else None)
+    for event in ("requestfinished","requestfailed"):g.on(event,lambda r:pending.discard(r))
+    def settle():
+        start=time.time()
+        g.wait_for_timeout(400)
+        while pending and time.time()-start<25:g.wait_for_timeout(150)
     def loc(selector):
         return g.locator(selector).first
     def click(selector):
         loc(selector).click()
+        settle()
     def snap(name):
         loc(".wf-banner h2").wait_for()
         assert g.locator(".wf-banner").count()==1
         assert g.locator('a[aria-current="page"]').count()>=1
         assert loc("h1").inner_text().strip()
-        g.wait_for_timeout(280)
+        settle()
         g.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         assert loc(".wf-banner").bounding_box()["y"] >= 0
         g.screenshot(path=out/(name+".png"))
@@ -32,7 +40,7 @@ def check(g, s):
         g.set_viewport_size({"width":1440,"height":900})
         print(name, g.title(), g.url.split("/")[-1], flush=True)
     g.on("pageerror", lambda e: errors.append(str(e)))
-    g.set_default_timeout(4500)
+    g.set_default_timeout(30000)
     g.goto(s.base)
     loc(".bt-kpis").wait_for()
     for page,selector in zip("overview assets lineage recall ledger quality lab".split(),
@@ -42,7 +50,7 @@ def check(g, s):
         if page=="assets":
             loc("#bt-q").fill("PACK-1001")
             click('button[form="bt-asset-filters"]')
-            g.wait_for_timeout(300)
+            settle()
             assert "PACK-1001" in loc("main").inner_text()
         if page=="recall":
             loc("#bt-scope").select_option("batch")
@@ -64,7 +72,7 @@ def check(g, s):
             for tab in tabs:
                 click('#'+tab)
                 loc('#'+tab+'[aria-selected=true]').wait_for()
-                g.wait_for_timeout(250)
+                settle()
                 body=loc('#labBody').inner_text().strip()
                 assert len(body)>25,body
                 print(tab,body[:36])
@@ -150,12 +158,13 @@ def check(g, s):
         assert post.value.status==201,post.value.text()
         loc("#dlg").wait_for(state="hidden")
         print("PASS",endpoint,post.value.status)
-        g.wait_for_timeout(350)
+        settle()
     assert s.get("/api/audit/verify")[1]["ok"]
     assert len(s.get("/api/issues")[1])==1
     loc("text=1 high priority").wait_for()
     g.goto(s.base+"/#/lineage/PACK-1001")
     loc(".wf-banner").wait_for()
+    settle()
     assert "94.2% SoH" in loc(".wf-banner").inner_text()
     assert "MOD-1001-B" not in loc(".bt-table").inner_text()
     print("PASS live severity, diagnostic and placement updates")
@@ -170,7 +179,7 @@ def check(g, s):
     g.goto(s.base+"/#/overview")
     for role,code,kind,expected in [("U-SVC","PACK-1001","REPURPOSED","SECOND_LIFE"),("U-REC","PACK-5001","RECYCLED","RECYCLED")]:
         loc("#actor").select_option(role)
-        g.wait_for_timeout(350)
+        settle()
         click('[data-bt-action="event"]')
         loc('#dlg [name=asset_code]').fill(code)
         loc('#dlg [name=event_type]').select_option(kind)
@@ -183,12 +192,15 @@ def check(g, s):
         assert record["asset"]["status"]==expected
         assert record["passport_history"][0]["status"]==("ACTIVE" if role=="U-SVC" else "CLOSED")
         print("PASS",kind,code,expected)
-        g.wait_for_timeout(350)
+        settle()
     assert s.get("/api/audit/verify")[1]["ok"]
     assert not errors,errors
     print("PASS no uncaught page errors")
 
 if __name__=="__main__":
+    if len(sys.argv)>1:
+        out = Path(sys.argv[1])
+    out.mkdir(exist_ok=True)
     ServerCase.setUpClass()
     try:
         with sync_playwright() as p:

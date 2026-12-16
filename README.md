@@ -1,5 +1,7 @@
 # BatteryTrace
 
+[Open the live workspace](https://batterytrace-nexus-divyank.vercel.app/) · [Nexus console](https://batterytrace-nexus-divyank.vercel.app/nexus.html) · [Deployment and limits](deploy/vercel/README.md)
+
 EV battery lifecycle traceability: a digital battery passport and circular lifecycle intelligence platform. Tracks cells, modules, packs, vehicles and storage systems through manufacture, installation, repair, second life and recycling, with dated parent/child links, versioned passports, a tamper-evident event ledger, a recursive recall simulator, and an interactive System Architecture Lab.
 
 > The local application serves Classic at / and the read-only [Nexus console](nexus.html) at /nexus.html. Both use the same Python process and SQLite database. The AWS diagram describes a proposed deployment. All demonstration records are synthetic.

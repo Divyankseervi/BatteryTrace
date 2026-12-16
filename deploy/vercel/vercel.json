@@ -1,0 +1,1 @@
+{"outputDirectory":"public","functions":{"api/index.py":{"includeFiles":"runtime/**"}},"rewrites":[{"source":"/(.*)","destination":"/api/index?btpath=/$1"}]}
