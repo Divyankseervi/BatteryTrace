@@ -1,0 +1,12 @@
+Client 4144 [('index.html', 64), ('nexus.html', 2), ('static/app.css', 935), ('static/app.js', 1299), ('static/config.js', 3), ('static/lab.js', 341), ('static/nexus.css', 507), ('static/nexus.js', 469), ('static/redesign.css', 19), ('static/redesign.js', 505)]
+Server 1357 [('audit.py', 41), ('db.py', 186), ('domain.py', 87), ('neo4j_graph.py', 111), ('recall.py', 160), ('server.py', 226), ('services.py', 491), ('sqlguard.py', 55)]
+SQL 190 [('sql/schema.sql', 130), ('sql/triggers.sql', 60)]
+Nonblank lines including comments 5691 KLOC 5.691
+Assumed EAF 0.64807106
+Mode, model, person-months, months, mean staff, ceiling, INR
+Organic Basic 14.899073293586865 6.978153623567015 2.1351025066672182 3 446972
+Organic Intermediate 12.874210963190041 6.601366498130212 1.9502342381439608 2 386226
+Semi-detached Basic 21.034513440859158 7.260497385717791 2.897117418186307 3 631035
+Semi-detached Intermediate 13.631859422201844 6.237840894864385 2.18534900969099 3 408956
+Embedded Basic 29.008735855116974 7.344279997381181 3.949840674029434 4 870262
+Embedded Intermediate 14.622006151577738 5.898508866864065 2.478932639013139 3 438660

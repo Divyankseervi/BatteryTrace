@@ -38,3 +38,4 @@ tools/generate_*.py
 docs/*.docx
 docs/*.pdf
 docs/FINAL_CASE_STUDY_REPORT.md
+browser-evidence/

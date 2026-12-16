@@ -17,3 +17,5 @@
 /* Layout utility classes used by generated page markup; no inline style attributes. */
 .bt-mt-4{margin-top:4px}.bt-mt-8{margin-top:8px}.bt-mt-10{margin-top:10px}.bt-mt-12{margin-top:12px}.bt-mt-13{margin-top:13px}.bt-mt-14{margin-top:14px}.bt-spacer-10{height:10px}.bt-spacer-12{height:12px}.bt-spacer-14{height:14px}.bt-field-wide{min-width:220px;flex:2}.bt-small-gap{font-size:10px;margin-top:4px}.bt-kpis-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:760px){.bt-kpis-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.bt-field[hidden] { display: none; }

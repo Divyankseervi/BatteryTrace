@@ -171,8 +171,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, neo4j_graph.status())
             if path.startswith('/api/neo4j/lineage/'):
                 direction = g('direction', 'down')
-                depth = g('max_depth', '8')
-                return self._json(200, neo4j_graph.lineage(unquote(path[len('/api/neo4j/lineage/'):]), direction, int(depth)))
+                try:
+                    depth = int(g('max_depth', '8'))
+                except ValueError:
+                    raise DomainError('max_depth must be an integer.', 'BAD_DEPTH')
+                return self._json(200, neo4j_graph.lineage(unquote(path[len('/api/neo4j/lineage/'):]), direction, depth))
             return self._error(404, 'API endpoint not found.', 'NOT_FOUND')
         finally:
             con.close()

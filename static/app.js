@@ -850,8 +850,8 @@ PAGES.lab = async (page, tab) => {
     const r = await api('/api/neo4j/status');
     b.innerHTML = `<section class="panel"><header><h2>Optional Neo4j Graph Projection</h2><p>SQLite remains authoritative; Neo4j is a graph read model for lineage experiments.</p></header><div class="body">
       <div class="notice ${r.available ? 'ok' : 'warn'}">${esc(r.message || (r.available ? `Connected to ${r.uri}` : 'Neo4j is not available.'))}</div>
-      <p class="small muted">Run Neo4j locally, set <code>NEO4J_PASSWORD</code>, then sync the synthetic SQLite dataset. The sync operation replaces matching graph nodes and relationships but never changes SQLite.</p>
-      <button class="btn primary" data-act="neo4jsync" ${r.configured ? '' : 'disabled'}>Sync SQLite to Neo4j</button>
+      <p class="small muted">Run Neo4j locally, set <code>NEO4J_PASSWORD</code>, then sync the synthetic SQLite dataset. Sync updates BatteryTraceAsset nodes and rebuilds their BT_RELATED edges. The graph includes closed links. Use recall for date-specific results.</p>
+      <button class="btn primary" data-act="neo4jsync" ${r.available ? '' : 'disabled'}>Sync SQLite to Neo4j</button>
       <div class="toolbar tight"><label class="l" for="neoCode">Asset code</label><input class="field" id="neoCode" value="PACK-1001" aria-label="Asset code for Neo4j lineage"><label class="l" for="neoDir">Direction</label><select class="field" id="neoDir"><option value="down">Downstream</option><option value="up">Upstream</option></select><button class="btn" data-act="neo4jtrace" ${r.available ? '' : 'disabled'}>Show graph lineage</button></div>
       <div id="neo4jOut" role="status" aria-live="polite"></div></div></section>`;
   }

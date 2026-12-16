@@ -1,0 +1,141 @@
+test_assets_csv_export (test_api.ApiReadTests.test_assets_csv_export) ... ok
+test_filters_and_sorting (test_api.ApiReadTests.test_filters_and_sorting) ... ok
+test_meta_rules_schema_users (test_api.ApiReadTests.test_meta_rules_schema_users) ... ok
+test_pagination_bounds (test_api.ApiReadTests.test_pagination_bounds) ... ok
+test_recall_endpoint_and_csv (test_api.ApiReadTests.test_recall_endpoint_and_csv) ... ok
+test_bad_host_header_refused (test_api.ApiSecurityTests.test_bad_host_header_refused) ... ok
+test_errors_never_leak_internals (test_api.ApiSecurityTests.test_errors_never_leak_internals) ... ok
+test_malformed_and_oversized_bodies (test_api.ApiSecurityTests.test_malformed_and_oversized_bodies) ... ok
+test_security_headers_and_no_cors (test_api.ApiSecurityTests.test_security_headers_and_no_cors) ... ok
+test_sql_injection_in_search_is_inert (test_api.ApiSecurityTests.test_sql_injection_in_search_is_inert) ... ok
+test_write_requires_demo_user (test_api.ApiSecurityTests.test_write_requires_demo_user) ... ok
+test_writes_need_json_and_same_origin (test_api.ApiSecurityTests.test_writes_need_json_and_same_origin) ... ok
+test_every_canned_lab_query_runs_and_has_content (test_api.LabQueryTests.test_every_canned_lab_query_runs_and_has_content) ... ok
+test_lab_answers_are_correct_not_just_non_empty (test_api.LabQueryTests.test_lab_answers_are_correct_not_just_non_empty) ... ok
+test_authorizer_layer_alone (test_api.SqlGuardLayerTests.test_authorizer_layer_alone) ... ok
+test_readonly_connection_layer_alone (test_api.SqlGuardLayerTests.test_readonly_connection_layer_alone) ... ok
+test_load_extension_and_dangerous_functions_refused (test_api.SqlLabTests.test_load_extension_and_dangerous_functions_refused) ... ok
+test_row_cap_and_timeout (test_api.SqlLabTests.test_row_cap_and_timeout) ... ok
+test_select_and_explain_work (test_api.SqlLabTests.test_select_and_explain_work) ... ok
+test_sql_syntax_error_is_friendly (test_api.SqlLabTests.test_sql_syntax_error_is_friendly) ... ok
+test_views_usable (test_api.SqlLabTests.test_views_usable) ... ok
+test_writes_and_ddl_refused_and_data_intact (test_api.SqlLabTests.test_writes_and_ddl_refused_and_data_intact) ... ok
+test_broken_chain_surfaces_as_data_quality_issue (test_audit_recall.AuditChainTests.test_broken_chain_surfaces_as_data_quality_issue) ... ok
+test_delete_from_middle_detected (test_audit_recall.AuditChainTests.test_delete_from_middle_detected) ... ok
+test_edit_detected_at_exact_row (test_audit_recall.AuditChainTests.test_edit_detected_at_exact_row) ... ok
+test_known_limitation_recomputed_chain_not_detected (test_audit_recall.AuditChainTests.test_known_limitation_recomputed_chain_not_detected)
+HONEST LIMIT: someone who edits a row AND recomputes every later hash is undetectable from the DB alone. ... ok
+test_known_limitation_tail_truncation_not_detected (test_audit_recall.AuditChainTests.test_known_limitation_tail_truncation_not_detected)
+HONEST LIMIT: deleting the newest rows leaves a valid shorter chain. Anchoring the tip hash elsewhere is needed. ... ok
+test_new_events_extend_chain (test_audit_recall.AuditChainTests.test_new_events_extend_chain) ... ok
+test_reorder_detected (test_audit_recall.AuditChainTests.test_reorder_detected) ... ok
+test_seed_chain_verifies (test_audit_recall.AuditChainTests.test_seed_chain_verifies) ... ok
+test_as_of_half_open_boundary (test_audit_recall.RecallEdgeCaseTests.test_as_of_half_open_boundary) ... ok
+test_conflicting_parents_included_and_warned (test_audit_recall.RecallEdgeCaseTests.test_conflicting_parents_included_and_warned) ... ok
+test_csv_formula_injection_escaped (test_audit_recall.RecallEdgeCaseTests.test_csv_formula_injection_escaped) ... ok
+test_cycle_terminates_and_each_asset_once (test_audit_recall.RecallEdgeCaseTests.test_cycle_terminates_and_each_asset_once) ... ok
+test_depth_limit_flags_truncation (test_audit_recall.RecallEdgeCaseTests.test_depth_limit_flags_truncation) ... ok
+test_disconnected_asset_warns_instead_of_claiming_complete (test_audit_recall.RecallEdgeCaseTests.test_disconnected_asset_warns_instead_of_claiming_complete) ... ok
+test_duplicate_paths_counted_not_duplicated (test_audit_recall.RecallEdgeCaseTests.test_duplicate_paths_counted_not_duplicated) ... ok
+test_evaluate_counts_errors (test_audit_recall.RecallEdgeCaseTests.test_evaluate_counts_errors) ... ok
+test_historical_link_marked (test_audit_recall.RecallEdgeCaseTests.test_historical_link_marked) ... ok
+test_input_validation (test_audit_recall.RecallEdgeCaseTests.test_input_validation) ... ok
+test_self_reachable_down_cycle (test_audit_recall.RecallEdgeCaseTests.test_self_reachable_down_cycle) ... ok
+test_sql_injection_in_batch_is_inert (test_audit_recall.RecallEdgeCaseTests.test_sql_injection_in_batch_is_inert) ... ok
+test_all_batches_all_modes (test_audit_recall.RecallGroundTruthTests.test_all_batches_all_modes) ... ok
+test_downward_trace_matches (test_audit_recall.RecallGroundTruthTests.test_downward_trace_matches) ... ok
+test_modes_differ_when_churn_happened (test_audit_recall.RecallGroundTruthTests.test_modes_differ_when_churn_happened) ... ok
+test_starts_always_included_at_depth_zero (test_audit_recall.RecallGroundTruthTests.test_starts_always_included_at_depth_zero) ... ok
+test_tiny_scale_all_strategies_correct (test_benchmark.BenchmarkSmoke.test_tiny_scale_all_strategies_correct) ... ok
+test_competing_state_changes_only_one_wins (test_concurrency.ConcurrencyTests.test_competing_state_changes_only_one_wins)
+Two clients try to REPURPOSE the same ACTIVE pack. Without serialization both could pass the 'is ACTIVE' check. ... ok
+test_concurrent_transfers_never_create_two_open_parents (test_concurrency.ConcurrencyTests.test_concurrent_transfers_never_create_two_open_parents) ... ok
+test_parallel_distinct_writes_keep_hash_chain_valid (test_concurrency.ConcurrencyTests.test_parallel_distinct_writes_keep_hash_chain_valid) ... ok
+test_same_idempotency_key_from_many_clients_creates_one_event (test_concurrency.ConcurrencyTests.test_same_idempotency_key_from_many_clients_creates_one_event) ... ok
+test_crash_midway_diagnostic_insert_rolls_back_atomically (test_domain.CrashRecoveryTests.test_crash_midway_diagnostic_insert_rolls_back_atomically) ... ok
+test_uncommitted_connection_kill_rollback (test_domain.CrashRecoveryTests.test_uncommitted_connection_kill_rollback) ... ok
+test_event_before_creation_detected (test_domain.DataQualityTests.test_event_before_creation_detected) ... ok
+test_every_issue_has_evidence_and_limits (test_domain.DataQualityTests.test_every_issue_has_evidence_and_limits) ... ok
+test_invalid_passport_chain_detected (test_domain.DataQualityTests.test_invalid_passport_chain_detected) ... ok
+test_rule_catalog_matches_checks (test_domain.DataQualityTests.test_rule_catalog_matches_checks) ... ok
+test_cannot_rewrite_link_identity (test_domain.DatabaseConstraintTests.test_cannot_rewrite_link_identity) ... ok
+test_event_ledger_is_append_only (test_domain.DatabaseConstraintTests.test_event_ledger_is_append_only) ... ok
+test_hierarchy_rule (test_domain.DatabaseConstraintTests.test_hierarchy_rule) ... ok
+test_interval_and_self_link_checks (test_domain.DatabaseConstraintTests.test_interval_and_self_link_checks) ... ok
+test_one_active_passport_index (test_domain.DatabaseConstraintTests.test_one_active_passport_index) ... ok
+test_overlap_blocked_but_touching_allowed (test_domain.DatabaseConstraintTests.test_overlap_blocked_but_touching_allowed) ... ok
+test_passport_chain_rules (test_domain.DatabaseConstraintTests.test_passport_chain_rules) ... ok
+test_terminal_asset_irreversible_and_no_events (test_domain.DatabaseConstraintTests.test_terminal_asset_irreversible_and_no_events) ... ok
+test_value_checks (test_domain.DatabaseConstraintTests.test_value_checks) ... ok
+test_record_diagnostic_invalid_soh (test_domain.DiagnosticTests.test_record_diagnostic_invalid_soh) ... ok
+test_record_diagnostic_service_success (test_domain.DiagnosticTests.test_record_diagnostic_service_success) ... ok
+test_record_diagnostic_terminal_asset (test_domain.DiagnosticTests.test_record_diagnostic_terminal_asset) ... ok
+test_record_diagnostic_unauthorized_role (test_domain.DiagnosticTests.test_record_diagnostic_unauthorized_role) ... ok
+test_replay_of_terminal_event_still_succeeds (test_domain.IdempotencyTests.test_replay_of_terminal_event_still_succeeds) ... ok
+test_same_key_different_payload_conflicts (test_domain.IdempotencyTests.test_same_key_different_payload_conflicts) ... ok
+test_same_key_same_payload_is_replayed_not_duplicated (test_domain.IdempotencyTests.test_same_key_same_payload_is_replayed_not_duplicated) ... ok
+test_without_key_duplicates_are_allowed_as_distinct_events (test_domain.IdempotencyTests.test_without_key_duplicates_are_allowed_as_distinct_events) ... ok
+test_database_failure_after_event_insert_rolls_everything_back (test_domain.RollbackAndRecyclingTests.test_database_failure_after_event_insert_rolls_everything_back)
+Inject a trigger that aborts the passport update (3rd write of REPURPOSED). The event row and the ... ok
+test_midway_failure_rolls_back_event_status_and_passport (test_domain.RollbackAndRecyclingTests.test_midway_failure_rolls_back_event_status_and_passport)
+RECYCLED on the day a link starts: event+status+passport are written first, then the link close ... ok
+test_next_passport_version_skips_existing_versions (test_domain.RollbackAndRecyclingTests.test_next_passport_version_skips_existing_versions) ... ok
+test_recycle_closes_passport_and_links_atomically (test_domain.RollbackAndRecyclingTests.test_recycle_closes_passport_and_links_atomically) ... ok
+test_repurpose_passport_chain_is_valid (test_domain.RollbackAndRecyclingTests.test_repurpose_passport_chain_is_valid) ... ok
+test_html_and_js_aria_semantics (test_domain.ScreenReaderAccessibilityTests.test_html_and_js_aria_semantics) ... ok
+test_old_v1_database_is_moved_aside_not_crashed_on (test_domain.StartupTests.test_old_v1_database_is_moved_aside_not_crashed_on) ... ok
+test_restart_is_idempotent_and_keeps_data (test_domain.StartupTests.test_restart_is_idempotent_and_keeps_data) ... ok
+test_auditor_and_recycler_cannot_relink (test_domain.TransferTests.test_auditor_and_recycler_cannot_relink) ... ok
+test_close_relationship_repairs_seeded_double_parent (test_domain.TransferTests.test_close_relationship_repairs_seeded_double_parent) ... ok
+test_closing_wrong_overlap_leaves_historical_overlap_flagged (test_domain.TransferTests.test_closing_wrong_overlap_leaves_historical_overlap_flagged)
+Closing the NEWER link at a later date leaves two intervals that overlap in the past -> DQ-006 must say so. ... ok
+test_date_boundaries (test_domain.TransferTests.test_date_boundaries) ... ok
+test_rejections_leave_database_unchanged (test_domain.TransferTests.test_rejections_leave_database_unchanged) ... ok
+test_transfer_closes_old_and_opens_new_with_event (test_domain.TransferTests.test_transfer_closes_old_and_opens_new_with_event) ... ok
+test_transfer_is_idempotent_with_key (test_domain.TransferTests.test_transfer_is_idempotent_with_key) ... ok
+test_transfer_is_visible_in_time_travel_recall (test_domain.TransferTests.test_transfer_is_visible_in_time_travel_recall) ... ok
+test_boundary_event_on_creation_date (test_domain.TransitionTests.test_boundary_event_on_creation_date) ... ok
+test_input_validation (test_domain.TransitionTests.test_input_validation) ... ok
+test_manufactured_once (test_domain.TransitionTests.test_manufactured_once) ... ok
+test_missing_or_unknown_user (test_domain.TransitionTests.test_missing_or_unknown_user) ... ok
+test_repair_cycle_returns_to_active (test_domain.TransitionTests.test_repair_cycle_returns_to_active) ... ok
+test_repair_of_second_life_pack_returns_to_second_life (test_domain.TransitionTests.test_repair_of_second_life_pack_returns_to_second_life) ... ok
+test_repaired_requires_in_repair (test_domain.TransitionTests.test_repaired_requires_in_repair) ... ok
+test_repurpose_needs_active_passport (test_domain.TransitionTests.test_repurpose_needs_active_passport) ... ok
+test_repurpose_only_battery_pack (test_domain.TransitionTests.test_repurpose_only_battery_pack) ... ok
+test_repurpose_twice_rejected (test_domain.TransitionTests.test_repurpose_twice_rejected) ... ok
+test_roles (test_domain.TransitionTests.test_roles) ... ok
+test_same_day_events_allowed_boundary (test_domain.TransitionTests.test_same_day_events_allowed_boundary) ... ok
+test_seeded_in_repair_pack_can_be_repaired (test_domain.TransitionTests.test_seeded_in_repair_pack_can_be_repaired) ... ok
+test_terminal_state_blocks_everything (test_domain.TransitionTests.test_terminal_state_blocks_everything) ... ok
+test_verified_evidence_not_selfservice (test_domain.TransitionTests.test_verified_evidence_not_selfservice) ... ok
+test_all_main_workflows_are_overridden (test_frontend_refresh.FrontendRefreshTests.test_all_main_workflows_are_overridden) ... ok
+test_dashboard_has_no_known_fallback_metrics (test_frontend_refresh.FrontendRefreshTests.test_dashboard_has_no_known_fallback_metrics) ... ok
+test_escape_function_used_for_rendered_api_data (test_frontend_refresh.FrontendRefreshTests.test_escape_function_used_for_rendered_api_data) ... ok
+test_mutation_buttons_use_existing_server_contract (test_frontend_refresh.FrontendRefreshTests.test_mutation_buttons_use_existing_server_contract) ... ok
+test_only_supported_guided_quality_repair_is_rendered (test_frontend_refresh.FrontendRefreshTests.test_only_supported_guided_quality_repair_is_rendered) ... ok
+test_refresh_loads_after_existing_application (test_frontend_refresh.FrontendRefreshTests.test_refresh_loads_after_existing_application) ... ok
+test_refresh_markup_avoids_inline_style_attributes (test_frontend_refresh.FrontendRefreshTests.test_refresh_markup_avoids_inline_style_attributes) ... ok
+test_responsive_breakpoints_and_keyboard_focus_styles (test_frontend_refresh.FrontendRefreshTests.test_responsive_breakpoints_and_keyboard_focus_styles) ... ok
+test_seeded_role_ids_not_old_aliases (test_frontend_refresh.FrontendRefreshTests.test_seeded_role_ids_not_old_aliases) ... ok
+test_disabled_graph (test_graph_projection.GraphProjection.test_disabled_graph) ... ok
+test_scoped_projection_and_path_direction (test_graph_projection.GraphProjection.test_scoped_projection_and_path_direction) ... ok
+test_status_checks_database_and_hides_details (test_graph_projection.GraphProjection.test_status_checks_database_and_hides_details) ... ok
+test_bad_depth (test_graph_projection.GraphRoutes.test_bad_depth) ... ok
+test_service_role_cannot_sync (test_graph_projection.GraphRoutes.test_service_role_cannot_sync) ... ok
+test_missing_static_files_stay_inaccessible (test_nexus.NexusRoutingTests.test_missing_static_files_stay_inaccessible) ... ok
+test_nexus_assets_are_served_as_correct_types (test_nexus.NexusRoutingTests.test_nexus_assets_are_served_as_correct_types) ... ok
+test_nexus_contract_matches_actual_data (test_nexus.NexusRoutingTests.test_nexus_contract_matches_actual_data) ... ok
+test_nexus_html_served_with_strict_csp (test_nexus.NexusRoutingTests.test_nexus_html_served_with_strict_csp) ... ok
+test_health_and_frontend (test_smoke.BatteryTraceSmokeTest.test_health_and_frontend) ... ok
+test_seeded_integrity_warnings (test_smoke.BatteryTraceSmokeTest.test_seeded_integrity_warnings) ... ok
+test_summary_assets_events_and_lineage (test_smoke.BatteryTraceSmokeTest.test_summary_assets_events_and_lineage) ... ok
+test_validation_rejects_unknown_asset (test_smoke.BatteryTraceSmokeTest.test_validation_rejects_unknown_asset) ... ok
+test_recycling_closes_active_passport (test_smoke.BatteryTraceWorkflowSmokeTest.test_recycling_closes_active_passport) ... ok
+test_repurpose_creates_linked_passport_version (test_smoke.BatteryTraceWorkflowSmokeTest.test_repurpose_creates_linked_passport_version) ... ok
+
+----------------------------------------------------------------------
+Ran 129 tests in 23.656s
+
+OK
+NOTE: old.db used the old v1 schema. Moved to old.v1-backup.db; creating a fresh v2 database.

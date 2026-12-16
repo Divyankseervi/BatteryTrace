@@ -2,7 +2,7 @@
 
 EV battery lifecycle traceability: a digital battery passport and circular lifecycle intelligence platform. Tracks cells, modules, packs, vehicles and storage systems through manufacture, installation, repair, second life and recycling, with dated parent/child links, versioned passports, a tamper-evident event ledger, a recursive recall simulator, and an interactive System Architecture Lab.
 
-> **Architecture Overview**: Built with a decoupled multi-tier architecture featuring static web presentation, load-balanced compute services across redundant availability zones, and an ACID-compliant relational data store with cryptographic SHA-256 audit chaining. All demonstration records are synthetic.
+> The local application serves Classic at / and the read-only [Nexus console](nexus.html) at /nexus.html. Both use the same Python process and SQLite database. The AWS diagram describes a proposed deployment. All demonstration records are synthetic.
 
 ## Run (Python 3.11+, no packages to install)
 ```bash
@@ -29,7 +29,7 @@ Open **Architecture Lab → Neo4j Graph Projection**, choose **Acting as → Man
 
 ## Test
 ```bash
-python -m unittest discover -s tests -v        # 111 tests, ~8 s, uses throw-away databases only
+python -m unittest discover -s tests -v        # uses throw-away databases only
 python benchmarks/run_benchmark.py              # regenerates research/benchmark_results.json (3-4 min)
 ```
 Browser checks used during development (Playwright, optional) are described in `docs/ACCEPTANCE_CHECKLIST.md`.
@@ -68,7 +68,7 @@ Key design points (full reasoning in `docs/ARCHITECTURE_DECISIONS.md` and the Ar
 - **Crash Recovery Tested**: Verified via automated `CrashRecoveryTests` (`tests/test_domain.py`); multi-table `BEGIN IMMEDIATE` transactions roll back cleanly on simulated failure with zero orphan rows.
 - **Relational Traversal Benchmark**: Compares relational strategies inside SQLite only (no PostgreSQL or Neo4j server was deployed). The recursive batch traversal bottleneck was resolved via `frontier_cte` (`trace_frontier`), achieving an 11.6× speedup on 90,000 assets.
 - **Hardware Variance**: Quote relative speedup ratios, not absolute wall-clock milliseconds.
-- **Full Test Suite**: 111 unit, integration, concurrency, crash recovery, and accessibility tests passing (`python -m unittest discover -s tests`).
+- **Regression evidence** is recorded in [the verification directory](docs/verification/). Re-run the tests against your own checkout before relying on results.
 - **Patent Application Ready**: Complete formal patent specification, mathematical proofs, and 15 independent/dependent legal claims available in `docs/PATENT_SPECIFICATION_AND_CLAIMS.md`.
 
 More:
@@ -77,3 +77,19 @@ More:
 - `docs/VIVA_GUIDE.md`: 8-minute demo walkthrough script and examiner Q&A prep.
 - `docs/EXPERIMENT.md`, `docs/ACCEPTANCE_CHECKLIST.md`, `docs/RESEARCH_REVIEW.md`.
 
+
+## Reproducing the lab checks
+
+Use Python 3.11+ and run the commands from the repository root. The browser harness launches the real server on an ephemeral port with an isolated SQLite database. It requires Playwright and its Chromium build only for testing.
+
+```sh
+python -m unittest discover -s tests -v
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/browser_live.py
+python scripts/estimate.py
+```
+
+The source count uses nonblank runtime lines including comments. Counts depend on formatting. Cost drivers and labour rates are planning assumptions.
+
+The optional Neo4j projection now uses BatteryTraceAsset and BT_RELATED. Sync again after upgrading. Older Asset nodes and RELATED edges are left untouched. Use a dedicated local database. Graph paths include historical links. For time-specific recall, use the SQLite-backed recall form.

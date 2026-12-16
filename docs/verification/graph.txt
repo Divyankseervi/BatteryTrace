@@ -1,0 +1,24 @@
+Neo4j 5.26.0 connected
+GET health 200
+GET meta 200
+GET users 200
+GET summary 200
+GET assets 200
+GET assets.csv 200
+GET events 200
+GET issues 200
+GET rules 200
+GET audit/verify 200
+GET lineage/PACK-1001 200
+GET recall?batch=NC-2024-W03 200
+GET recall.csv?batch=NC-2024-W03 200
+GET lab-queries 200
+GET benchmark 200
+GET schema 200
+GET neo4j/status 200
+POST neo4j/sync 200 {'synced_assets': 22, 'synced_relationships': 14, 'database': 'neo4j'}
+POST neo4j/sync 200 {'synced_assets': 22, 'synced_relationships': 14, 'database': 'neo4j'}
+PASS unrelated edge preserved after repeat sync
+GET neo4j/lineage down 200
+GET neo4j/lineage up 200
+PASS graph sync and lineage in Chromium

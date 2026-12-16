@@ -6,6 +6,7 @@ current SQLite assets and relationships.
 """
 from __future__ import annotations
 
+from domain import DomainError
 import base64
 import json
 import os
@@ -44,24 +45,27 @@ def status() -> dict:
     if not configured():
         return {'configured': False, 'available': False, 'message': 'Set NEO4J_PASSWORD to enable Neo4j.'}
     try:
-        _request(URI)
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
+        _run([{'statement': 'RETURN 1'}])
+    except DomainError:
         # Do not return connection details or exception text through the public API.
         return {'configured': True, 'available': False, 'message': 'Neo4j is not reachable or rejected the configured credentials.'}
     return {'configured': True, 'available': True, 'uri': URI, 'database': DATABASE}
 
 
 def _run(statements: list[dict]) -> list[dict]:
-    result = _request(_tx_url(), {'statements': statements})
+    try:
+        result = _request(_tx_url(), {'statements': statements})
+    except (OSError, ValueError) as exc:
+        raise DomainError('Graph connection unavailable.', 'GRAPH_UNAVAILABLE', 503) from exc
     errors = result.get('errors') or []
     if errors:
-        raise RuntimeError(errors[0].get('message', 'Neo4j query failed.'))
+        raise DomainError('Graph query failed.', 'GRAPH_QUERY', 502)
     return result.get('results', [])
 
 
 def sync(con) -> dict:
     if not configured():
-        raise RuntimeError('Neo4j is not configured. Set NEO4J_PASSWORD first.')
+        raise DomainError('Neo4j is not configured.', 'GRAPH_DISABLED', 503)
     assets = [dict(row) for row in con.execute(
         'SELECT asset_code, asset_type, manufacturer, chemistry, capacity_kwh, batch_code, status, created_at FROM Asset'
     )]
@@ -75,11 +79,11 @@ def sync(con) -> dict:
     # Remove projected edges first so deleted or changed SQLite relationships do
     # not linger in the graph. IDs and values remain parameters, never Cypher text.
     _run([
-        {'statement': 'MATCH ()-[r:RELATED]->() DELETE r', 'parameters': {}},
+        {'statement': 'MATCH (:BatteryTraceAsset)-[r:BT_RELATED]->(:BatteryTraceAsset) DELETE r', 'parameters': {}},
         {
             'statement': (
                 'UNWIND $rows AS row '
-                'MERGE (a:Asset {asset_code: row.asset_code}) '
+                'MERGE (a:BatteryTraceAsset {asset_code: row.asset_code}) '
                 'SET a.asset_type = row.asset_type, a.manufacturer = row.manufacturer, '
                 'a.chemistry = row.chemistry, a.capacity_kwh = row.capacity_kwh, '
                 'a.batch_code = row.batch_code, a.status = row.status, a.created_at = row.created_at'
@@ -89,8 +93,8 @@ def sync(con) -> dict:
         {
             'statement': (
                 'UNWIND $rows AS row '
-                'MATCH (parent:Asset {asset_code: row.parent_code}), (child:Asset {asset_code: row.child_code}) '
-                'MERGE (parent)-[r:RELATED {relationship_id: row.relationship_id}]->(child) '
+                'MATCH (parent:BatteryTraceAsset {asset_code: row.parent_code}), (child:BatteryTraceAsset {asset_code: row.child_code}) '
+                'MERGE (parent)-[r:BT_RELATED {relationship_id: row.relationship_id}]->(child) '
                 'SET r.relationship_type = row.relationship_type, r.valid_from = row.valid_from, r.valid_to = row.valid_to'
             ),
             'parameters': {'rows': relationships},
@@ -101,15 +105,15 @@ def sync(con) -> dict:
 
 def lineage(asset_code: str, direction: str = 'down', max_depth: int = 8) -> dict:
     if not configured():
-        raise RuntimeError('Neo4j is not configured. Set NEO4J_PASSWORD first.')
+        raise DomainError('Neo4j is not configured.', 'GRAPH_DISABLED', 503)
     if direction not in ('up', 'down'):
-        raise ValueError('direction must be up or down')
+        raise DomainError('direction must be up or down')
     max_depth = max(1, min(int(max_depth), 20))
     arrow = '<-' if direction == 'up' else '-'
-    reverse = '->' if direction == 'up' else '->'
+    reverse = '-' if direction == 'up' else '->'
     query = (
-        f'MATCH p=(start:Asset {{asset_code: $asset_code}}){arrow}'
-        f'[:RELATED*1..{max_depth}]{reverse}(node:Asset) '
+        f'MATCH p=(start:BatteryTraceAsset {{asset_code: $asset_code}}){arrow}'
+        f'[:BT_RELATED*1..{max_depth}]{reverse}(node:BatteryTraceAsset) '
         'RETURN [n IN nodes(p) | n.asset_code] AS path, '
         '[n IN nodes(p) | n.asset_type] AS types '
         'ORDER BY length(p), path'
