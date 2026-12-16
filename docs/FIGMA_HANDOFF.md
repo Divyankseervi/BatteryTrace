@@ -1,4 +1,29 @@
-# Figma Handoff
+# BatteryTrace Nexus implementation
+
+[Editable workflow frames](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz)
+
+The seven Classic pages and five Nexus pages share the numbered navigation, battery illustration, status distribution, relationship steps and system boundaries in static/workflows.js and static/workflows.css. The server serves both assets from the same origin. Counts, diagnostics, relationships and hashes come from the local database. The plain battery motif is decorative. On the fleet overview the segments group packs by lifecycle.
+
+| Figma node | Local route | Browser capture |
+| --- | --- | --- |
+| [2:2](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-2) | /nexus.html#/overview | n-overview.png |
+| [2:71](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-71) | /nexus.html#/registry | n-registry.png |
+| [2:128](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-128) | /nexus.html#/recall | n-recall.png |
+| [2:194](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-194) | /nexus.html#/audit | n-audit.png |
+| [2:251](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-251) | /nexus.html#/architecture | n-architecture.png |
+| [2:317](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-317) | /#/lineage/PACK-1001 | lineage.png |
+| [2:387](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-387) | /#/ledger | ledger.png |
+| [2:444](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-444) | /#/quality | quality.png |
+| [2:501](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-501) | /#/assets | assets.png |
+| [2:562](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-562) | /#/recall | recall.png |
+| [2:632](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-632) | /#/overview | overview.png |
+| [2:705](https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz?node-id=2-705) | /#/lab | lab.png |
+
+Run python scripts/browser_live.py from the repository root after installing Playwright and Chromium. It uses real local API requests against a temporary database. Each main screen is checked for its active route, visible summary, heading and horizontal overflow at phone width. Table containers retain horizontal scrolling on narrow displays. The lab includes additional tabs, and the writable workspace retains its demonstration roles and editing forms.
+
+## Historical five-frame brief
+
+The following notes refer to the earlier design. Use the table above for current routes and frame IDs.
 
 ## Editable Figma file
 

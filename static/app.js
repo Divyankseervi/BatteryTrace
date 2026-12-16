@@ -232,6 +232,7 @@ async function route() {
 
 async function routeOnce() {
   const { name, arg, qs } = parseHash();
+  if (name !== 'lab' || !document.querySelector('#labBody')) window.scrollTo({top:0,behavior:'instant'});
   $$('.nav a, .bt-nav a').forEach(a => { if (a.dataset.route === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#title').textContent = ROUTES[name][0];
   $('#purpose').textContent = ROUTES[name][1];
@@ -818,7 +819,9 @@ PAGES.lab = async (page, tab) => {
     ['policy', 'Global Battery Passport Policies'],
     ['neo4j', 'Neo4j Graph Projection']
   ];
-  page.innerHTML = `<div class="tabs" role="tablist" aria-label="Architecture lab sections">${tabs.map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" data-act="labtab" data-t="${k}">${n}</button>`).join('')}</div><div id="labBody" role="tabpanel" aria-labelledby="tab-${tab}">${loading()}</div>`;
+  page.innerHTML = `<div class="bt-page-head"><h1>System &amp; data model</h1><a class="bt-btn primary" href="#/lab/sql">Open SQL runner</a></div>
+    ${Workflows.architecture(true)}
+    <div class="tabs" role="tablist" aria-label="Architecture lab sections">${tabs.map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" data-act="labtab" data-t="${k}">${n}</button>`).join('')}</div><div id="labBody" role="tabpanel" aria-labelledby="tab-${tab}">${loading()}</div>`;
   const b = $('#labBody');
   if (tab === 'schema') {
     const s = await api('/api/schema'); const by = t => s.objects.filter(o => o.type === t);
@@ -828,7 +831,7 @@ PAGES.lab = async (page, tab) => {
     <section class="panel"><header><h2>Views &amp; Indexes</h2></header>${table([{ h: 'Type' }, { h: 'Name' }, { h: 'On Table' }], [...by('view'), ...by('index')].map(o => [esc(o.type), `<span class="mono">${esc(o.name)}</span>`, esc(o.tbl_name)]))}</section></div>`;
   } else if (tab === 'norm') b.innerHTML = `<section class="panel"><header><h2>Database Normalization (1NF to BCNF Proofs)</h2></header><div class="body">${BTLab.normalization}</div></section>`;
   else if (tab === 'acid') b.innerHTML = `<section class="panel"><header><h2>Transactions, ACID Guarantees &amp; Concurrency Control</h2></header><div class="body">${BTLab.acid}</div></section>`;
-  else if (tab === 'map') b.innerHTML = `<section class="panel"><header><h2>System Architecture &amp; Engineering Guide</h2><p>How the multi-tier architecture, data schemas, and persistence layer are designed</p></header><div class="body">${BTLab.syllabus}</div></section>`;
+  else if (tab === 'map') b.innerHTML = `<section class="panel wf-boundaries"><header><h2>System boundaries</h2></header>${Workflows.boundaries}</section><section class="panel"><header><h2>System Architecture &amp; Engineering Guide</h2><p>How the multi-tier architecture, data schemas, and persistence layer are designed</p></header><div class="body">${BTLab.syllabus}</div></section>`;
   else if (tab === 'policy') b.innerHTML = `<section class="panel"><header><h2>Global Battery Passport Policies &amp; Open-Source Architectures</h2></header><div class="body">${BTLab.policy}</div></section>`;
   else if (tab === 'sql') {
     const qs = await api('/api/lab-queries'); S.labq = qs;

@@ -9,29 +9,27 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='24' width='76' height='54' rx='10' fill='%232b8a70'/><rect x='88' y='40' width='7' height='22' rx='3' fill='%232b8a70'/><path d='M50 32 34 54h13l-3 17 23-27H54l5-12z' fill='white'/></svg>">
   <link rel="stylesheet" href="/static/app.css?v=3.0">
   <link rel="stylesheet" href="/static/redesign.css?v=1.0">
-</head>
+<link rel="stylesheet" href="/static/workflows.css"><script src="/static/workflows.js"></script></head>
 <body>
   <div class="bt-shell">
     <aside class="bt-sidebar">
       <a class="bt-brand" href="#/overview" aria-label="BatteryTrace overview">
-        <span class="bt-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M17.8 2.8 7.2 17h7.1l-.8 12.2L25 14.1h-7.3l.1-11.3Z" fill="currentColor"/></svg></span>
-        <span><b>BatteryTrace</b><small>Lifecycle intelligence</small></span>
-      </a>
-      <div class="bt-nav-label">WORKSPACE</div>
+        <span class="wf-logo"></span><b>BatteryTrace</b></a>
+      <div class="bt-nav-label">Workspace</div>
       <nav class="bt-nav" aria-label="Main navigation">
-        <a href="#/overview" data-route="overview"><span class="bt-nav-icon">◫</span>Overview</a>
+        <a href="#/overview" data-route="overview"><span class="bt-nav-icon">◫</span>Workspace overview</a>
         <a href="#/assets" data-route="assets"><span class="bt-nav-icon">▦</span>Asset register</a>
         <a href="#/lineage" data-route="lineage"><span class="bt-nav-icon">⌘</span>Asset lineage</a>
         <a href="#/recall" data-route="recall"><span class="bt-nav-icon">◎</span>Recall analysis</a>
         <a href="#/ledger" data-route="ledger"><span class="bt-nav-icon">≋</span>Event ledger</a>
         <a href="#/quality" data-route="quality"><span class="bt-nav-icon">◇</span>Data quality <span class="bt-nav-count" id="navCount"></span></a>
       </nav>
-      <div class="bt-nav-label bt-nav-label-secondary">ENGINEERING</div>
+
       <nav class="bt-nav" aria-label="Engineering navigation">
-        <a href="/nexus.html"><span class="bt-nav-icon">◈</span>BatteryTrace Nexus</a>
+
         <a href="#/lab" data-route="lab"><span class="bt-nav-icon">⌘</span>System &amp; data model</a>
       </nav>
-      <div class="bt-sidebar-spacer"></div>
+      <a class="wf-switch" href="/nexus.html">Nexus console ↗</a><div class="bt-sidebar-spacer"></div>
       <div class="bt-prototype-card" role="note">
         <span class="bt-prototype-dot"></span>
         <div><b>Local prototype</b><small>Synthetic records · SQLite</small></div>
@@ -41,9 +39,9 @@
 
     <div class="bt-main-column">
       <header class="bt-topbar">
-        <div class="bt-breadcrumb"><span>BatteryTrace</span><span class="bt-crumb-sep">/</span><b id="title">Overview</b></div>
+        <div class="bt-breadcrumb"><span>Battery intelligence</span><span class="bt-crumb-sep">/</span><b id="title">Workspace overview</b></div>
         <div class="bt-topbar-right">
-          <span class="bt-env"><i></i> LOCAL DATASET</span>
+          <span class="bt-env"><i></i> CLASSIC</span>
           <label class="bt-actor-wrap" for="actor"><span>Workspace role</span><select id="actor" aria-label="Choose demonstration role"></select></label>
           <span class="bt-avatar" aria-hidden="true">BT</span>
         </div>

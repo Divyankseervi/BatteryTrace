@@ -40,7 +40,7 @@
     ["registry", "Battery registry"],
     ["recall", "Recall war room"],
     ["audit", "Audit evidence"],
-    ["architecture", "Architecture lab"],
+    ["architecture", "System architecture"],
   ];
   async function api(path) {
     const c = new AbortController(),
@@ -70,8 +70,9 @@
     setTimeout(() => URL.revokeObjectURL(u), 1000);
   }
   function layout(title, description, content) {
+    window.scrollTo({top:0,behavior:'instant'});
     root.innerHTML =
-      '<div class="shell"><aside class="sidebar"><div class="brand">◈ BatteryTrace <span>NEXUS</span></div><div class="subbrand">Lifecycle intelligence platform</div><nav class="nav" aria-label="Main navigation">' +
+      '<div class="shell"><aside class="sidebar"><div class="brand"><span class="wf-logo"></span>BatteryTrace</div><div class="subbrand">Nexus</div><nav class="nav" aria-label="Main navigation">' +
       navitems
         .map(
           (n) =>
@@ -84,8 +85,8 @@
             "</a>",
         )
         .join("") +
-      '</nav><div class="note"><b>● SYNTHETIC DATASET</b>Demo roles are not authentication. Records are educational examples, not certified real-world measurements.</div></aside><main class="main"><header class="top"><div><div class="eyebrow">Battery intelligence / ' +
-      esc(state.page) +
+      '</nav><a class="wf-switch" href="/">Classic workspace ↗</a><div class="note"><b>● SYNTHETIC DATASET</b>Demo roles are not authentication. Records are educational examples, not certified real-world measurements.</div></aside><main class="main"><header class="top"><div><div class="eyebrow">Battery intelligence / ' +
+      "Nexus" +
       "</div><h1>" +
       title +
       '</h1><div class="description">' +
@@ -96,7 +97,21 @@
         : "") +
       content +
       '<div class="footer">BatteryTrace Nexus · Database-backed educational prototype · No certified SoH, AI, or live sensor claims. <a href="/">Classic workspace ↗</a></div></main></div>';
-    document.getElementById("refresh").onclick = load;
+    const refresh=document.getElementById("refresh");
+    refresh.onclick = load;
+    const primary = root.querySelector('a[download], #verify, a[href="/#/lab"]');
+    if (primary) {
+      if (primary.hasAttribute("download")) {
+        primary.title="Export up to 5,000 matching rows";
+        primary.textContent="Export CSV";
+      }
+      if (primary.getAttribute("href")==="/#/lab") primary.textContent="Open lab";
+      refresh.replaceWith(primary);
+    } else if (state.page==="recall") {
+      refresh.replaceWith(Object.assign(document.createElement("button"), {
+        className:"btn",textContent:"Run trace",onclick:()=>document.getElementById("trace").requestSubmit()
+      }));
+    }
   }
   const stat = (label, v, sub) =>
     '<section class="panel stat"><label>' +
@@ -142,28 +157,7 @@
   function overview() {
     const s = state.summary || {},
       c = s.circularity || {},
-      by = s.by_status || {},
-      keys = Object.keys(by),
-      hi = Math.max(1, ...keys.map((k) => Number(by[k]) || 0));
-    const chart = keys.length
-      ? '<div class="chart" role="img" aria-label="Recorded asset counts by status">' +
-        keys
-          .map(
-            (k) =>
-              '<div class="barwrap" title="' +
-              esc(k) +
-              ": " +
-              fmt(by[k]) +
-              '"><svg class="bar" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect width="100" y="' +
-              (100-100*by[k]/hi) + '" height="' + (100*by[k]/hi) + '" rx="3"/></svg><span>' +
-              esc(k) +
-              " · " +
-              fmt(by[k]) +
-              "</span></div>",
-          )
-          .join("") +
-        "</div>"
-      : '<div class="empty">No status records.</div>';
+      chart = Workflows.distribution(s.by_status || {});
     const meter = [
       ["Active mobility", c.active_mobility],
       ["Second-life storage", c.second_life_storage],
@@ -178,22 +172,14 @@
           fmt(v) +
           '</b></div><div class="meter"><svg width="100%" height="8" aria-hidden="true"><rect width="' +
           (s.battery_packs ? 100*Number(v||0)/s.battery_packs : 0) + '%" height="8"/></svg></div>',
-      )
-      .join("");
+      ).join("");
     layout(
       "Intelligence overview",
-      "Live SQLite-backed lifecycle metrics; no invented telemetry.",
-      (s.battery_packs
-        ? '<section class="focus"><div class="eyebrow">Pack fleet</div><h2>' +
-          fmt(s.battery_packs) +
-          ' battery packs</h2><div class="path"><span>' +
-          fmt(c.active_mobility) +
-          " in mobility</span><span>" +
-          fmt(c.second_life_storage) +
-          ' in second life</span><a href="/#/quality">' +
-          fmt(s.issues_high) +
-          " high priority findings →</a></div></section>"
-        : "") +
+      "Battery pack status and lifecycle records",
+      (s.battery_packs != null ? Workflows.banner('Pack fleet',s.battery_packs+' battery packs',
+          c.active_mobility+' in mobility   /   '+c.second_life_storage+' in second life',
+          Workflows.pack([c.active_mobility,c.second_life_storage,c.in_repair,c.recycled])) : '') +
+        '<section class="panel wf-distribution"><h2>Lifecycle distribution</h2>'+chart+'</section>' +
         '<div class="grid kpis">' +
         stat("Registered assets", s.assets, "All recorded asset types") +
         stat("Lifecycle events", s.events, "Persisted lifecycle records") +
@@ -203,26 +189,29 @@
           s.active_passports,
           "Passport status records",
         ) +
-        '</div><div class="row"><section class="panel"><h2>Lifecycle distribution</h2><p class="hint">Counts of recorded assets by database status</p>' +
-        chart +
-        '</section><section class="panel"><h2>Circular economy</h2><p class="hint">Battery pack counts from the database</p><div class="meters">' +
+        '</div><div class="row"><section class="panel"><h2>Circular economy</h2><p class="hint">Battery pack counts from the database</p><div class="meters">' +
         meter +
         '</div><div class="info">Latest recorded diagnostics average: ' +
         (c.avg_fleet_soh === null || c.avg_fleet_soh === undefined
           ? "Not available"
           : fmt(c.avg_fleet_soh) + "% SoH") +
-        '. This is not an ML prediction.</div></section></div><div class="row"><section class="panel"><h2>Recently listed assets</h2>' +
+        '. This is not an ML prediction.</div></section><section class="panel"><h2>Recently listed assets</h2>' +
         table(state.assets.slice(0, 8)) +
-        '</section><section class="panel"><h2>Integrity evidence</h2><p class="hint">SHA-256 event-chain check as recorded by the API</p><pre class="detail">' +
+        '</section></div><section class="panel offset"><h2>Integrity evidence</h2><p class="hint">SHA-256 event-chain check as recorded by the API</p><pre class="detail">' +
         esc(s.audit ? JSON.stringify(s.audit, null, 2) : "Not available") +
-        '</pre><a href="#/audit" class="btn">Inspect verification →</a></section></div>',
+        '</pre><a href="#/audit" class="btn">Inspect verification →</a></section>',
     );
   }
   function registry() {
+    const first=state.assets[0];
+    const summary=first ? Workflows.banner('Asset detail',first.asset_code,
+      [first.capacity_kwh==null?'':first.capacity_kwh+' kWh',first.chemistry,first.current_location].filter(Boolean).join('   /   ') || first.asset_type)
+      :Workflows.banner('Registry',state.error?'Unavailable':'No matches','Check your search or refresh the registry.');
+
     layout(
       "Battery registry",
       "Search and export actual stored lifecycle records.",
-      '<section class="panel offset"><div class="actions spread"><h2>Source-backed asset register</h2><a class="btn" href="/api/assets.csv?q=' +
+      summary+'<section class="panel offset"><div class="actions spread"><h2>Asset records</h2><span class="hint">CSV limit · 5,000 matches</span><a class="btn" href="/api/assets.csv?q=' +
         encodeURIComponent(state.query) +
         '" download>Export matches (up to 5,000) ↗</a></div><form class="formrow" id="find"><input class="input" name="q" maxlength="120" aria-label="Search assets" placeholder="Asset, batch, chemistry, manufacturer" value="' +
         esc(state.query) +
@@ -278,7 +267,7 @@
     recall();
   }
   function exposure(report) {
-    if (!report) return "";
+    if (!report) return Workflows.trace();
     const warnings = report.warnings
       .map(
         (w) =>
@@ -289,30 +278,7 @@
           "</p>",
       )
       .join("");
-    return (
-      '<section class="focus"><div class="eyebrow">' +
-      esc(report.scope.batch_code) +
-      " / " +
-      esc(report.scope.direction) +
-      " / " +
-      esc(report.scope.as_of || report.scope.mode) +
-      "</div><h2>" +
-      fmt(report.counts.affected_total) +
-      ' affected assets</h2><div class="path">' +
-      Object.entries(report.counts.by_type)
-        .map(
-          ([type, n]) =>
-            "<span>" +
-            fmt(n) +
-            " " +
-            esc(type.replaceAll("_", " ")) +
-            "</span>",
-        )
-        .join("") +
-      "</div>" +
-      warnings +
-      "</section>"
-    );
+    return Workflows.trace(report)+warnings;
   }
   function recall() {
     const report = state.recall,
@@ -320,11 +286,11 @@
     layout(
       "Recall war room",
       "Recursive traversal of recorded relationships; missing links may make the results incomplete.",
-      '<section class="panel offset"><h2>Batch exposure explorer</h2><div class="hint">This is a database simulation, not an official product recall.</div><form class="formrow" id="trace"><input class="input" name="batch" required maxlength="100" aria-label="Batch code" placeholder="Enter exact batch code" value="' +
+      exposure(report)+'<section class="panel offset"><form class="formrow" id="trace"><input class="input" name="batch" required maxlength="100" aria-label="Batch code" placeholder="Enter exact batch code" value="' +
         esc(state.recallBatch) +
         '"><select class="input" name="direction" aria-label="Traversal direction"><option value="up">Upstream</option><option value="down">Downstream</option></select><select class="input" name="mode" aria-label="Time window"><option value="CURRENT">Current links</option><option value="AS_OF">On a date</option><option value="ALL">All dates</option></select><input type="date" name="as_of" aria-label="Reference date" class="input"><button class="btn primary" type="submit">Run trace</button></form></section>' +
-        exposure(report) +
-        '<div class="row"><section class="panel"><h2>Affected assets</h2><p class="hint">' +
+
+        '<div class="wf-results"><section class="panel"><h2>Exposure path</h2><p class="hint">' +
         (report ? "Recorded traversal results" : "Run a trace to see results") +
         '</p><div class="tablewrap"><table><thead><tr><th>Asset code</th><th>Type</th><th>Status</th><th>Depth</th></tr></thead><tbody>' +
         affected
@@ -356,6 +322,13 @@
     );
     const form = document.getElementById("trace"),
       fields = form.elements;
+    form.addEventListener('input', () => {
+      if (!state.recall) return;
+      state.recall=null;
+      root.querySelector('.wf-banner').outerHTML=Workflows.trace();
+      root.querySelector('.wf-results')?.remove();
+      root.querySelectorAll('.main > .error').forEach(n=>n.remove());
+    });
     fields.direction.value = state.direction;
     fields.mode.value = state.mode;
     fields.as_of.value = state.date;
@@ -382,20 +355,15 @@
     layout(
       "Audit evidence",
       "Inspect the SHA-256 chain without claiming blockchain consensus or real-world truth.",
-      (data
-        ? '<section class="focus"><div class="eyebrow">SHA-256 / Event chain</div><h2>' +
-          (data.ok
-            ? "Chain valid"
-            : "Mismatch at event " + esc(data.first_bad_event_id)) +
-          "</h2>" +
-          fmt(data.checked) +
-          " records checked</section>"
-        : "") +
-        '<section class="panel offset"><h2>Recorded ledger verification</h2><p class="hint">Cryptographic verification detects changes to stored records, not inaccurate original observations.</p><pre class="detail">' +
-        esc(
-          data ? JSON.stringify(data, null, 2) : "Verification not available.",
-        ) +
-        '</pre><div class="actions"><button class="btn" id="verify">Verify again</button><button class="btn" id="export">Export JSON</button><a class="btn" href="/#/ledger">Classic event ledger →</a></div></section>',
+      (data ? Workflows.banner("Ledger integrity",data.ok?data.checked+" of "+data.checked+" verified":"Mismatch at event "+data.first_bad_event_id,
+        data.ok?"Chain valid · Recompute the chain after each write.":data.reason) : "") +
+      `<section class="panel offset"><h2>Chain verification</h2>
+      ${data?`<div class="tablewrap"><table><thead><tr><th>Check</th><th>Method</th><th>Outcome</th></tr></thead>
+      <tbody><tr><td>Events</td><td>${fmt(data.checked)} checked</td><td>${data.ok?'Valid':'Mismatch'}</td></tr>
+      <tr><td>First mismatch</td><td>Event identifier</td><td>${esc(data.first_bad_event_id??'None')}</td></tr>
+      <tr><td>Tip hash</td><td class="wf-hash">${esc(data.tip_hash||'Empty chain')}</td><td>SHA-256</td></tr></tbody></table></div>`:'Verification unavailable.'}
+      <p class="hint">Verification checks stored hashes. The underlying observations still require independent review.</p>
+      <div class="actions"><button class="btn primary" id="verify">Verify again</button><button class="btn" id="export">Export JSON</button><a class="btn" href="/#/ledger">Classic event ledger →</a></div></section>`,
     );
     document.getElementById("verify").onclick = load;
     document.getElementById("export").disabled = !data;
@@ -406,7 +374,7 @@
     layout(
       "System architecture",
       "Verified technical boundaries of this educational DBMS project.",
-      '<section class="panel offset"><h2>How the system actually works</h2><div class="info"><b>SQLite:</b> relational schema, constraints, indexes, triggers, versioned passports and recursive CTE traversal.</div><div class="info"><b>SHA-256:</b> a tamper-evident event chain; it is not a decentralized blockchain.</div><div class="info"><b>Security:</b> the role switcher is not authentication. Do not expose writable endpoints to the public Internet.</div><div class="info"><b>Data:</b> synthetic records, with no live telemetry or validated AI health predictions.</div><a class="btn" href="/#/lab">Open the existing Architecture Lab →</a></section>',
+      Workflows.architecture(false)+'<section class="panel offset"><h2>System boundaries</h2>'+Workflows.boundaries+'<div class="info"><b>SQLite:</b> relational schema, constraints, indexes, triggers, versioned passports and recursive CTE traversal.</div><div class="info"><b>SHA-256:</b> a tamper-evident event chain; it is not a decentralized blockchain.</div><div class="info"><b>Security:</b> the role switcher is not authentication. Do not expose writable endpoints to the public Internet.</div><div class="info"><b>Data:</b> synthetic records, with no live telemetry or validated AI health predictions.</div><a class="btn" href="/#/lab">Open the existing Architecture Lab →</a></section>',
     );
   }
   async function load() {

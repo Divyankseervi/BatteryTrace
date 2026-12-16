@@ -135,7 +135,7 @@ test_recycling_closes_active_passport (test_smoke.BatteryTraceWorkflowSmokeTest.
 test_repurpose_creates_linked_passport_version (test_smoke.BatteryTraceWorkflowSmokeTest.test_repurpose_creates_linked_passport_version) ... ok
 
 ----------------------------------------------------------------------
-Ran 129 tests in 23.656s
+Ran 129 tests in 25.851s
 
 OK
 NOTE: old.db used the old v1 schema. Moved to old.v1-backup.db; creating a fresh v2 database.

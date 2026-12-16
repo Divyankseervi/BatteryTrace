@@ -18,9 +18,18 @@ def check(g, s):
     def click(selector):
         loc(selector).click()
     def snap(name):
+        loc(".wf-banner h2").wait_for()
+        assert g.locator(".wf-banner").count()==1
+        assert g.locator('a[aria-current="page"]').count()>=1
+        assert loc("h1").inner_text().strip()
         g.wait_for_timeout(280)
-        g.evaluate("window.scrollTo(0,0)")
+        g.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        assert loc(".wf-banner").bounding_box()["y"] >= 0
         g.screenshot(path=out/(name+".png"))
+        g.set_viewport_size({"width":390,"height":844})
+        assert g.evaluate("document.documentElement.scrollWidth<=innerWidth"),name
+        assert loc(".wf-banner").is_visible()
+        g.set_viewport_size({"width":1440,"height":900})
         print(name, g.title(), g.url.split("/")[-1], flush=True)
     g.on("pageerror", lambda e: errors.append(str(e)))
     g.set_default_timeout(4500)
@@ -32,15 +41,23 @@ def check(g, s):
         loc(selector).wait_for()
         if page=="assets":
             loc("#bt-q").fill("PACK-1001")
-            loc("#bt-q").press("Enter")
+            click('button[form="bt-asset-filters"]')
             g.wait_for_timeout(300)
             assert "PACK-1001" in loc("main").inner_text()
         if page=="recall":
             loc("#bt-scope").select_option("batch")
             loc("#bt-scope-value").fill("NC-2024-W03")
-            click("#bt-recall-form button[type=submit]")
+            click('button[form="bt-recall-form"]')
             loc("text=VEH-2048").wait_for()
         snap(page)
+        if page=="quality":
+            click("#wf-review")
+            assert g.evaluate("document.activeElement.classList.contains('bt-panel')")
+        if page=="ledger":
+            loc("#bt-event-q").fill("PACK-1001")
+            click('button[form="bt-ledger-filters"]')
+            loc("#bt-event-results tbody").wait_for()
+            assert "PACK-1001" in loc("#bt-event-results").inner_text()
         if page=="lab":
             tabs=g.locator('[role=tab]').evaluate_all('nodes=>nodes.map(n=>n.id)')
             assert len(tabs)==8
@@ -76,7 +93,7 @@ def check(g, s):
             print("PASS filtered CSV")
         if page=="recall":
             loc("[name=batch]").fill("NC-2024-W03")
-            click("#trace button")
+            click(".top button")
             loc("#export").wait_for()
             assert "VEH-2048" in loc("tbody").inner_text()
         if page=="audit":
@@ -105,6 +122,7 @@ def check(g, s):
             loc("[role=alert]").wait_for()
             assert not g.locator("#export").count()
             print("PASS dated trace and failed trace clears prior results")
+    print("PASS 12 design banners, active navigation and 390px width checks")
     click('a[href="/#/lab"]')
     click('[data-route="overview"]')
     loc("#actor").select_option("U-SVC")
@@ -135,6 +153,12 @@ def check(g, s):
         g.wait_for_timeout(350)
     assert s.get("/api/audit/verify")[1]["ok"]
     assert len(s.get("/api/issues")[1])==1
+    loc("text=1 high priority").wait_for()
+    g.goto(s.base+"/#/lineage/PACK-1001")
+    loc(".wf-banner").wait_for()
+    assert "94.2% SoH" in loc(".wf-banner").inner_text()
+    assert "MOD-1001-B" not in loc(".bt-table").inner_text()
+    print("PASS live severity, diagnostic and placement updates")
     g.goto(s.base+"/nexus.html")
     g.set_viewport_size({"width":390,"height":844})
     for page in "overview registry recall audit architecture".split():

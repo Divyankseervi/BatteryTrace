@@ -1,12 +1,13 @@
 Chromium 145.0.7632.6
-overview Overview · BatteryTrace overview
+overview Workspace overview · BatteryTrace overview
 assets Asset register · BatteryTrace assets
-lineage Asset detail · BatteryTrace lineage
+lineage Asset lineage · BatteryTrace lineage
 recall Recall analysis · BatteryTrace recall
 ledger Event ledger · BatteryTrace ledger
 quality Data quality · BatteryTrace quality
 lab System & data model · BatteryTrace lab
-tab-map System Architecture & Engineering Gu
+tab-map System boundaries
+LAYER	FUNCTION	TEC
 tab-schema Entity-Relationship Diagram (Crow’s
 tab-norm Database Normalization (1NF to BCNF
 tab-sql Interactive SQL Query Runner
@@ -29,10 +30,12 @@ PASS dated trace and failed trace clears prior results
 PASS audit JSON
 n-audit BatteryTrace Nexus | Intelligence Console audit
 n-architecture BatteryTrace Nexus | Intelligence Console architecture
+PASS 12 design banners, active navigation and 390px width checks
 PASS event write and chain length 15 to 16
 PASS diagnostics 201
 PASS transfers 201
 PASS relationships/close 201
+PASS live severity, diagnostic and placement updates
 PASS five mobile width checks
 PASS REPURPOSED PACK-1001 SECOND_LIFE
 PASS RECYCLED PACK-5001 RECYCLED

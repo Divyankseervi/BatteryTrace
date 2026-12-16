@@ -10,3 +10,5 @@ The captured results are local runs on Windows with isolated SQLite files and sy
 - Download [Lab.gantt](Lab.gantt) and open it in Online Gantt. Role names describe a proposed allocation. Zero progress denotes an untracked baseline.
 
 The browser run uses same-origin requests. Test writes are confined to temporary databases. Re-run on a fresh database. Database constraints deliberately reject zero-length intervals, so the transfer fixture precedes recycling by a day.
+
+The [screen map](../FIGMA_HANDOFF.md) lists all 12 frames. [Capture checksums](captures.sha256) identify the original PNG files embedded in the academic report. The graph view is from the separate connected database run.

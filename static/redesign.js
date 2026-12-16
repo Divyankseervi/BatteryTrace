@@ -185,6 +185,7 @@
     ]);
     const pager = data.total > data.limit ? `<div class="bt-pager"><button class="bt-btn small" data-bt-action="asset-page" data-dir="-1" ${data.offset === 0 ? 'disabled' : ''}>Previous</button><span>${data.offset + 1}–${Math.min(data.offset + data.items.length, data.total)} of ${data.total}</span><button class="bt-btn small" data-bt-action="asset-page" data-dir="1" ${data.offset + data.limit >= data.total ? 'disabled' : ''}>Next</button></div>` : '';
     const wrap = el('#bt-asset-results', page);
+      if (wrap) el('#wf-register',page).innerHTML = Workflows.banner('Registry',data.total+(data.total===1?' asset':' assets'),'Open a row to inspect its passport.');
     if (wrap) wrap.innerHTML = simpleTable(['Asset', 'Chemistry / capacity', 'Batch', 'Last recorded location', 'Latest SoH', 'Lifecycle status', 'Passport', 'Open parents', ''], rows, 'No assets match the current filters.') + pager;
     const meta = el('#bt-asset-meta', page);
     if (meta) meta.textContent = `${fmtNum(data.total)} matching assets`;
@@ -199,10 +200,10 @@
       const packs = assets.items.filter(a => a.asset_type === 'BATTERY_PACK');
       const audit = summary.audit || {};
       const c = summary.circularity || {};
-      const statuses = Object.entries(summary.by_status || {}).sort((a, b) => b[1] - a[1]);
-      const statusTotal = Math.max(1, Object.values(summary.by_status || {}).reduce((sum, value) => sum + Number(value || 0), 0));
-      const colors = { ACTIVE: '', IN_REPAIR: 'amber', SECOND_LIFE: 'blue', RECYCLED: 'red', RETIRED: 'red' };
-      const statusBody = statuses.map(([status, count]) => `<div class="bt-status-row"><span>${safe(statusName(status))}</span><progress class="bt-progress-meter ${colors[status] || ''}" value="${Math.round(Number(count) / statusTotal * 100)}" max="100" aria-label="${safe(statusName(status))} share"></progress><b class="bt-status-count">${fmtNum(count)}</b></div>`).join('') || empty('No status records.');
+
+
+
+
       const attention = summary.attention || [];
       const attentionBody = attention.length ? `<div class="bt-attention-list">${attention.map(item => `<div class="bt-attention"><strong>${safe(item.rule_id)} · ${safe(item.title)}</strong><p>${safe(item.asset_code)} — ${safe(item.detail)}</p></div>`).join('')}</div><a class="bt-inline-link" href="#/quality">Review all data-quality findings →</a>` : `<div class="bt-success-box">No high-severity rules currently match the dataset.</div>`;
       const eventRows = events.items.map(event => [
@@ -218,8 +219,10 @@
       roleActions.push(`<button class="bt-action-card" data-bt-action="verify"><span class="bt-action-icon">✓</span><span><b>Verify event chain</b><small>Recompute stored SHA-256 links</small></span></button>`);
 
       page.innerHTML = `
-        <div class="bt-hero-banner"><div><b>${safe(user?.display_name || 'Workspace user')} · ${safe(roleName(user?.role))}</b><p>${safe(user?.organization || 'Demonstration organisation')} · The role selector changes prototype permissions, not identity or access security.</p></div><span class="bt-role-pill">${safe(roleName(user?.role).toUpperCase())} WORKSPACE</span></div>
-        ${pageHead('Overview', 'A live read of the local database: assets, battery passports, lifecycle activity and integrity checks.', `<a class="bt-btn" href="#/assets">Browse assets</a><a class="bt-btn primary" href="#/recall">Run recall trace</a>`)}
+
+        ${pageHead('Workspace overview', '', '<a class="bt-btn primary" href="#/assets">Open register</a>')}
+        ${Workflows.banner('Active records',summary.active_passports+' passports', summary.issues+' data quality findings to review',Workflows.pack([c.active_mobility,c.second_life_storage,c.in_repair,c.recycled]))}
+        ${panel('Lifecycle distribution','',Workflows.distribution(summary.by_status))}
         <section class="bt-kpis" aria-label="Database summary">
           ${cardKpi('Tracked assets', fmtNum(summary.assets), 'All asset types and statuses', '▦')}
           ${cardKpi('Battery packs', fmtNum(summary.battery_packs), 'Battery pack records in Asset', '▰')}
@@ -227,7 +230,7 @@
           ${cardKpi('Lifecycle events', fmtNum(summary.events), 'Append-only event records', '≋')}
         </section>
         <div class="bt-grid">
-          ${panel('Asset status distribution', 'Counts are grouped from the Asset.status column.', `<div class="bt-status-list">${statusBody}</div><p class="bt-note bt-mt-14">The distribution describes all asset types, not only battery packs.</p>`)}
+
           ${panel('Items needing attention', 'High-severity data-quality rule matches from this database.', `${attentionBody}<div class="bt-spacer-10"></div>${audit.ok ? `<div class="bt-success-box">Event chain passed · ${fmtNum(audit.checked)} records checked.</div>` : `<div class="bt-warning-box">Event chain failed at event #${safe(audit.first_bad_event_id)}. ${safe(audit.reason)}</div>`}`)}
         </div>
         ${panel('Shortcuts', 'Actions available to the currently selected demonstration role.', `<div class="bt-actions-grid">${roleActions.join('')}</div>${userFootnote()}`)}
@@ -241,7 +244,8 @@
 
   PAGES.assets = async page => {
     page.innerHTML = `
-      ${pageHead('Asset register', 'Search and inspect cells, modules, battery packs, vehicles and storage systems. Each row comes from v_asset_overview.')}
+      ${pageHead('Asset register', 'Search and inspect cells, modules, battery packs, vehicles and storage systems. Each row comes from v_asset_overview.', '<button class="bt-btn primary" type="submit" form="bt-asset-filters">Search</button>')}
+      <div id="wf-register"></div>
       <form class="bt-toolbar" id="bt-asset-filters">
         <div class="bt-field bt-field-wide"><label for="bt-q">Search code, batch or manufacturer</label><input id="bt-q" name="q" type="search" placeholder="e.g. PACK-1001 or NC-2024-W03" autocomplete="off"></div>
         <div class="bt-field"><label for="bt-status">Lifecycle status</label><select id="bt-status" name="status"><option value="">All statuses</option>${['ACTIVE', 'IN_REPAIR', 'SECOND_LIFE', 'RECYCLED', 'RETIRED'].map(v => `<option value="${v}">${statusName(v)}</option>`).join('')}</select></div>
@@ -288,10 +292,10 @@
       const latestEvent = d.events?.[d.events.length - 1];
       const parentLine = parentLinks.length ? parentLinks.map(r => `${assetLink(r.p_code)} <small>${safe(r.relationship_type)}</small>`).join('<br>') : 'No open parent recorded';
       const childLine = childLinks.length ? childLinks.map(r => `${assetLink(r.c_code)} <small>${safe(r.relationship_type)}</small>`).join('<br>') : 'No open children recorded';
-      const pathNodes = [
-        ...parentLinks.map(r => ({ code: r.p_code, kind: r.p_type, current: false })),
-        { code: a.asset_code, kind: a.asset_type, current: true },
-        ...childLinks.map(r => ({ code: r.c_code, kind: r.c_type, current: false }))
+      const placement = [
+        ...parentLinks.map(r=>['Parent',assetLink(r.p_code),safe(typeName(r.p_type))]),
+        ['Selected',safe(a.asset_code),safe(typeName(a.asset_type))],
+        ...childLinks.map(r=>['Component',assetLink(r.c_code),safe(typeName(r.c_type))])
       ];
       const relationshipTable = d.relationships.map(r => [
         `${assetLink(r.p_code)} → ${assetLink(r.c_code)}`,
@@ -310,7 +314,9 @@
       if (['BATTERY_PACK', 'MODULE', 'VEHICLE', 'STORAGE_SYSTEM'].includes(a.asset_type)) actionButtons.push(`<a class="bt-btn" href="#/recall?codes=${encodeURIComponent(a.asset_code)}&direction=down">Trace contents</a>`);
 
       page.innerHTML = `
-        ${pageHead('Asset detail', 'One record at a time. The views below reflect relationships and events currently stored in the database.', `<form id="bt-go-asset" class="bt-head-actions"><select name="asset_code" aria-label="Choose asset">${assets.items.map(asset => `<option value="${safe(asset.asset_code)}" ${asset.asset_code === a.asset_code ? 'selected' : ''}>${safe(asset.asset_code)}</option>`).join('')}</select><button class="bt-btn" type="submit">Open</button></form>`)}
+        ${pageHead('Asset lineage', 'One record at a time. The views below reflect relationships and events currently stored in the database.', `${actionButtons[0]?.includes('data-bt-action="event"')?actionButtons.shift():''}<form id="bt-go-asset" class="bt-head-actions"><select name="asset_code" aria-label="Choose asset">${assets.items.map(asset => `<option value="${safe(asset.asset_code)}" ${asset.asset_code === a.asset_code ? 'selected' : ''}>${safe(asset.asset_code)}</option>`).join('')}</select><button class="bt-btn" type="submit">Open</button></form>`)}
+        ${Workflows.banner(a.asset_code,latestTest?.state_of_health_pct==null?typeName(a.asset_type):latestTest.state_of_health_pct+'% SoH', [latestTest?.cycle_count==null?'':latestTest.cycle_count+' cycles',d.passport?.passport_id?'Passport '+d.passport.passport_id:'',statusName(a.status)].filter(Boolean).join('   /   '),Workflows.steps([childLinks.length?childLinks.length+' child links':'No children',typeName(a.asset_type),parentLinks.length?parentLinks.length+(parentLinks.length===1?' parent':' parents'):'No parent']))}
+        ${panel('Current placement','Open relationships only',simpleTable(['Level','Identifier','Type'],placement))}
         <section class="bt-asset-hero"><div><h2>${safe(a.asset_code)}</h2><p>${safe(typeName(a.asset_type))} · ${safe(a.manufacturer)} · Created ${dateOnly(a.created_at)}</p></div>${statusChip(a.status)}</section>
         ${hasWarning ? `<div class="bt-warning-box">This asset currently has ${parentLinks.length} open parent records. Its recorded physical placement is ambiguous. Inspect the Data Quality page before using the lineage for an operational decision.</div>` : ''}
         <section class="bt-card bt-panel"><div class="bt-facts">
@@ -325,7 +331,7 @@
         </div><div class="bt-panel-body"><div class="bt-head-actions">${actionButtons.join(' ')}</div></div></section>
         <div class="bt-spacer-14"></div>
         <div class="bt-grid bt-grid-equal">
-          ${panel('Recorded upstream and downstream links', 'Only currently open relationships are represented in this compact view.', `<div class="bt-lineage-flow">${pathNodes.map((node, index) => `${index ? '<span class="bt-arrow" aria-hidden="true">→</span>' : ''}<div class="bt-lineage-node ${node.current ? 'current' : ''}"><b>${assetLink(node.code)}</b><small>${safe(typeName(node.kind))}${node.current ? ' · selected' : ''}</small></div>`).join('') || empty('No open relationships.')}</div><div class="bt-spacer-12"></div><div class="bt-note">Open parents</div><div class="bt-small-gap">${parentLine}</div><div class="bt-note bt-mt-8">Open children</div><div class="bt-small-gap">${childLine}</div>`)}
+          ${panel('Recorded upstream and downstream links', 'Only currently open relationships are represented in this compact view.', `<div class="bt-note">Open parents</div><div class="bt-small-gap">${parentLine}</div><div class="bt-note bt-mt-8">Open children</div><div class="bt-small-gap">${childLine}</div>`)}
           ${panel('Passport version history', 'An active passport can be superseded by a linked later version.', simpleTable(['Passport ID', 'Version', 'Status', 'Issued', 'Previous version'], passportRows, 'No passport history is recorded for this asset.'))}
         </div>
         <div class="bt-spacer-14"></div>
@@ -349,8 +355,9 @@
     const prefCodes = params.get('codes') || '';
     const prefDirection = params.get('direction') || 'up';
     page.innerHTML = `
-      ${pageHead('Recall analysis', 'Trace the assets connected to a component or production batch. Results are limited to the relationships recorded in this database.')}
-      <section class="bt-card bt-panel"><div class="bt-panel-head"><div><h2>Define a trace</h2><p>Choose a starting batch or asset code and the direction to follow.</p></div></div>
+      ${pageHead('Recall analysis', 'Trace the assets connected to a component or production batch. Results are limited to the relationships recorded in this database.', '<button class="bt-btn primary" type="submit" form="bt-recall-form">Run trace</button>')}
+      <div id="wf-trace">${Workflows.trace()}</div>
+      <details class="bt-card bt-panel wf-query" open><summary>Trace settings</summary>
       <form id="bt-recall-form" class="bt-panel-body">
         <div class="bt-grid bt-grid-equal">
           <div class="bt-field"><label for="bt-scope">Starting point</label><select name="scope" id="bt-scope"><option value="batch" ${prefBatch ? 'selected' : ''}>Production batch</option><option value="codes" ${!prefBatch ? 'selected' : ''}>Asset code(s)</option></select></div>
@@ -361,7 +368,7 @@
           <div class="bt-field"><label for="bt-depth">Maximum depth (1–12)</label><input name="max_depth" id="bt-depth" type="number" min="1" max="12" value="8" required></div>
         </div>
         <div class="bt-head-actions bt-mt-13"><button type="submit" class="bt-btn primary">Run trace</button><button type="reset" class="bt-btn">Clear form</button></div>
-      </form></section>
+      </form></details>
       <div id="bt-recall-results" class="bt-mt-14"></div>`;
     const form = el('#bt-recall-form', page);
     const sync = () => {
@@ -371,9 +378,18 @@
       el('#bt-scope-value', form).placeholder = isBatch ? 'NC-2024-W03' : 'CELL-1001-A1, CELL-1001-A2';
     };
     form.addEventListener('change', sync); sync();
-    form.addEventListener('reset', () => setTimeout(sync, 0));
+    let request = 0;
+    const clearTrace = () => {
+      request++;
+      state.lastRecall = null;
+      el('#wf-trace',page).innerHTML = Workflows.trace();
+      el('#bt-recall-results',page).replaceChildren();
+    };
+    form.addEventListener('input', clearTrace);
+    form.addEventListener('reset', () => {clearTrace(); setTimeout(sync,0);});
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      clearTrace(); const ticket = request;
       const values = Object.fromEntries(new FormData(form).entries());
       const query = new URLSearchParams({ direction: values.direction, mode: values.mode, max_depth: values.max_depth });
       query.set(values.scope === 'batch' ? 'batch' : 'codes', values.scope_value.trim());
@@ -382,9 +398,13 @@
       out.innerHTML = loading('Tracing relationships…');
       try {
         const report = await api('/api/recall?' + query.toString());
+        if (ticket !== request || !form.isConnected) return;
+        el('#wf-trace', page).innerHTML = Workflows.trace(report);
         state.lastRecall = { report, query: query.toString() };
         renderRecall(out, report);
-      } catch (error) { out.innerHTML = errorBox(error); }
+        form.closest('details').open=false;
+        window.scrollTo({top:0,behavior:'instant'});
+      } catch (error) { if(ticket===request) out.innerHTML = errorBox(error); }
     });
     if (prefBatch || prefCodes) form.requestSubmit();
   };
@@ -397,20 +417,23 @@
     ]);
     const warnings = report.warnings.length ? `<div class="bt-warning-box"><b>${report.warnings.length} uncertainty warning(s)</b><ul>${report.warnings.map(w => `<li>${safe(w.message)}</li>`).join('')}</ul></div>` : `<div class="bt-success-box">No recall-specific gaps were detected in the returned relationship set. This does not prove the source register is complete.</div>`;
     out.innerHTML = `
-      <section class="bt-card bt-panel">${panelHead('Trace result', `${report.counts.affected_total} distinct assets returned · ${report.scope.direction.toUpperCase()} · ${report.scope.mode}${report.scope.as_of ? ` · ${report.scope.as_of}` : ''}`, `<button class="bt-btn small" data-bt-action="recall-json">Export JSON</button><a class="bt-btn small" href="/api/recall.csv?${safe(state.lastRecall.query)}">Export CSV</a>`)}
-        <div class="bt-panel-body"><div class="bt-kpis bt-kpis-three">${cardKpi('Affected assets', fmtNum(report.counts.affected_total), 'Distinct assets in trace result', '◎')}${cardKpi('Starting records', fmtNum(report.counts.start_assets), 'Assets or cells in selected scope', '⌖')}${cardKpi('Maximum depth', fmtNum(report.scope.max_depth), report.truncated ? 'Depth limit reached' : 'Trace depth setting', '↕')}</div>
-        <p class="bt-note">${safe(report.method)}</p>${warnings}
+      <section class="bt-card bt-panel">${panelHead('Exposure path', `${report.counts.affected_total} distinct assets returned · ${report.scope.direction.toUpperCase()} · ${report.scope.mode}${report.scope.as_of ? ` · ${report.scope.as_of}` : ''}`, `<button class="bt-btn small" data-bt-action="recall-json">Export JSON</button><a class="bt-btn small" href="/api/recall.csv?${safe(state.lastRecall.query)}">Export CSV</a>`)}
+        <div class="bt-panel-body">${warnings}
         ${simpleTable(['Depth', 'Asset', 'Type', 'Status', 'Shortest recorded path', 'Relationship'], rows, 'No connected assets were found.')}
+        <p class="bt-note">${safe(report.method)}</p>
+        <div class="bt-kpis bt-kpis-three">${cardKpi('Affected assets', fmtNum(report.counts.affected_total), 'Distinct assets in trace result', '◎')}${cardKpi('Starting records', fmtNum(report.counts.start_assets), 'Assets or cells in selected scope', '⌖')}${cardKpi('Maximum depth', fmtNum(report.scope.max_depth), report.truncated ? 'Depth limit reached' : 'Trace depth setting', '↕')}</div>
         <p class="bt-note bt-mt-12">${safe(report.disclaimer)}</p></div>
       </section>`;
   }
 
   PAGES.ledger = async page => {
     page.innerHTML = `
-      ${pageHead('Event ledger', 'Chronological lifecycle records and a recomputed SHA-256 chain check. A valid hash chain is not evidence that the recorded facts were true.', `<button class="bt-btn" data-bt-action="verify">Verify chain</button><button class="bt-btn primary" data-bt-action="event">Record event</button>`)}
+      ${pageHead('Event ledger', 'Chronological lifecycle records and a recomputed SHA-256 chain check. A valid hash chain is not evidence that the recorded facts were true.', `<button class="bt-btn" data-bt-action="verify">Verify chain</button><button class="bt-btn primary" type="submit" form="bt-ledger-filters">Filter events</button>`)}
+      <div id="wf-ledger"></div>
       <div id="bt-ledger-verification"></div>
+      ${(S.meta?.role_events?.[currentRole()] || []).length ? '<button class="bt-btn" data-bt-action="event">Record event</button>' : ''}
       <form class="bt-toolbar" id="bt-ledger-filters"><div class="bt-field bt-field-wide"><label for="bt-event-q">Search notes, organisation, location or asset</label><input id="bt-event-q" name="q" type="search" placeholder="Search event records"></div><div class="bt-field"><label for="bt-event-type">Event type</label><select id="bt-event-type" name="type"><option value="">All types</option>${(S.meta?.event_types || []).map(type => `<option value="${safe(type)}">${safe(type.replaceAll('_', ' '))}</option>`).join('')}</select></div><button class="bt-btn primary" type="submit">Search ledger</button></form>
-      <section class="bt-card bt-panel">${panelHead('Recorded events', 'Event order is shown by event date, then event ID.', '<span id="bt-event-meta" class="bt-note"></span>')}<div id="bt-event-results">${loading()}</div></section>`;
+      <section class="bt-card bt-panel">${panelHead('Recent events', 'Event order is shown by event date, then event ID.', '<span id="bt-event-meta" class="bt-note"></span>')}<div id="bt-event-results">${loading()}</div></section>`;
     const form = el('#bt-ledger-filters', page);
     const apply = async event => {
       event?.preventDefault(); state.eventOffset = 0;
@@ -429,6 +452,8 @@
     out.innerHTML = loading('Loading ledger entries…');
     try {
       const data = await api('/api/events?' + query.toString());
+      if (!out.isConnected) return;
+      el('#wf-ledger',page).innerHTML = Workflows.banner('History',data.total+(data.total===1?' event':' events'),'Event order and hash order can differ.');
       const rows = data.items.map(event => [dateOnly(event.event_at), fmtNum(event.event_id), assetLink(event.asset_code), safe(event.event_type.replaceAll('_', ' ')), `${safe(event.organization)}<div class="bt-subline">${safe(event.location)}</div>`, safe(event.actor_id || '—'), chip(event.evidence_status.replaceAll('_', ' ').toLowerCase(), event.evidence_status === 'VERIFIED' ? 'ok' : 'neutral'), `<button class="bt-btn small" data-bt-action="event-detail" data-event-id="${safe(event.event_id)}">Details</button>`]);
       out.innerHTML = simpleTable(['Date', 'ID', 'Asset', 'Event', 'Organisation / location', 'Actor', 'Evidence', ''], rows, 'No matching events.') + (data.total > data.limit ? `<div class="bt-pager"><button class="bt-btn small" data-bt-action="event-page" data-dir="-1" ${data.offset === 0 ? 'disabled' : ''}>Previous</button><span>${data.offset + 1}–${data.offset + data.items.length} of ${data.total}</span><button class="bt-btn small" data-bt-action="event-page" data-dir="1" ${data.offset + data.limit >= data.total ? 'disabled' : ''}>Next</button></div>` : '');
       el('#bt-event-meta', page).textContent = `${fmtNum(data.total)} matching events`;
@@ -442,7 +467,7 @@
   }
 
   PAGES.quality = async page => {
-    page.innerHTML = loading('Evaluating the seven data-quality rules…');
+    page.innerHTML = loading('Evaluating data-quality rules…');
     try {
       const [rules, issues] = await Promise.all([api('/api/rules'), api('/api/issues')]);
       state.issues = issues;
@@ -456,13 +481,19 @@
         issue.rule_id === 'DQ-002' ? `<button class="bt-btn small" data-bt-action="close-link" data-issue-index="${index}">Guided correction</button>` : chip('Review evidence', 'neutral')
       ]);
       page.innerHTML = `
-        ${pageHead('Data quality', 'Seven explicit rules identify inconsistencies in passports, component links and event history. A rule match is evidence to review, not proof of misconduct.')}
-        <div class="bt-warning-box"><b>Seed dataset note:</b> the pristine sample database deliberately contains two legacy findings: DQ-001 (recycled asset with an active passport) and DQ-002 (two open parent links). New-write triggers prevent selected classes of invalid records, but they do not automatically correct historical rows.</div>
+        ${pageHead('Data quality', 'Quality rules identify inconsistencies in passports, component links and event history. A rule match is evidence to review, not proof of misconduct.', '<button class="bt-btn primary" id="wf-review">Review evidence</button>')}
+        ${Workflows.banner('Review required',high+' high priority','Check source records before correction.')}
         <section class="bt-kpis">${cardKpi('Open findings', fmtNum(issues.length), 'Current rule matches', '◇')}${cardKpi('High severity', fmtNum(high), 'Requires review', '!')}${cardKpi('Medium severity', fmtNum(medium), 'Requires review', '△')}${cardKpi('Rules evaluated', fmtNum(rules.length), 'Explicit data-quality checks', '✓')}</section>
-        ${panel('Detected findings', 'Each finding includes the rule ID, affected asset, evidence, a suggested next step and known limitations.', simpleTable(['Severity', 'Rule', 'Asset', 'Finding', 'Evidence', 'Suggested action and limitation', 'Available action'], issueRows, 'No quality findings match the current dataset.'))}
+        ${panel('Review queue', 'Each finding includes the rule ID, affected asset, evidence, a suggested next step and known limitations.', simpleTable(['Severity', 'Rule', 'Asset', 'Finding', 'Evidence', 'Suggested action and limitation', 'Available action'], issueRows, 'No quality findings match the current dataset.'))}
         <div class="bt-spacer-14"></div>
         ${panel('Rule catalogue', 'Rules run against the current database. SQL definitions are available in the SQL lab via the architecture section.', simpleTable(['Rule ID', 'Severity', 'Rule description', 'Current matches', 'Rule limitation'], ruleRows, 'No rule definitions are available.'))}
         ${userFootnote()}`;
+      el('#wf-review',page).onclick = () => {
+        const target=el('.bt-panel',page);
+        target.tabIndex=-1;
+        target.focus();
+        target.scrollIntoView({block:'start'});
+      };
     } catch (error) { page.innerHTML = errorBox(error); }
   };
 
@@ -516,9 +547,9 @@
 
   // Fix page names in the shared router without changing its route contract.
   if (typeof ROUTES !== 'undefined') {
-    ROUTES.overview = ['Overview', 'A live read of the local battery lifecycle dataset.'];
+    ROUTES.overview = ['Workspace overview', 'A live read of the local battery lifecycle dataset.'];
     ROUTES.assets = ['Asset register', 'Search and inspect tracked assets.'];
-    ROUTES.lineage = ['Asset detail', 'Passport history, diagnostics and recorded relationships.'];
+    ROUTES.lineage = ['Asset lineage', 'Passport history, diagnostics and recorded relationships.'];
     ROUTES.recall = ['Recall analysis', 'Trace an asset or batch through recorded relationships.'];
     ROUTES.ledger = ['Event ledger', 'Chronological events and SHA-256 chain verification.'];
     ROUTES.quality = ['Data quality', 'Inspect rule matches and available corrective actions.'];
