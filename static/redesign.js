@@ -285,7 +285,7 @@ function passportDialog(d) {
 
       page.innerHTML = `
 
-        ${pageHead('Workspace overview', '', '<a class="bt-btn primary" href="#/assets">Open register</a>')}
+        ${pageHead('Overview', 'Track inventory, diagnostics, lifecycle records and exceptions in one workspace.', '<a class="bt-btn primary" href="#/assets">Open register</a>')}
         ${Workflows.banner('Active records',summary.active_passports+' passports', summary.issues+' data quality findings to review',Workflows.pack([c.active_mobility,c.second_life_storage,c.in_repair,c.recycled]))}
         <section class="bt-kpis" aria-label="Database summary">
           ${cardKpi('Tracked assets', fmtNum(summary.assets), 'All asset types and statuses', '▦')}
@@ -312,7 +312,7 @@ function passportDialog(d) {
 
   PAGES.assets = async page => {
     page.innerHTML = `
-      ${pageHead('Asset register', 'Search and inspect cells, modules, battery packs, vehicles and storage systems. Each row comes from v_asset_overview.', '<button class="bt-btn primary" type="submit" form="bt-asset-filters">Search</button>')}
+      ${pageHead('Asset registry', 'Find batteries and components, inspect their current placement, and export matching records.', '<button class="bt-btn primary" type="submit" form="bt-asset-filters">Search</button>')}
       <div id="wf-register"></div>
       <form class="bt-toolbar" id="bt-asset-filters">
         <div class="bt-field bt-field-wide"><label for="bt-q">Search code, batch or manufacturer</label><input id="bt-q" name="q" type="search" placeholder="e.g. PACK-1001 or NC-2024-W03" autocomplete="off"></div>
@@ -383,7 +383,7 @@ function passportDialog(d) {
       if (['BATTERY_PACK', 'MODULE', 'VEHICLE', 'STORAGE_SYSTEM'].includes(a.asset_type)) actionButtons.push(`<a class="bt-btn" href="#/recall?codes=${encodeURIComponent(a.asset_code)}&direction=down">Trace contents</a>`);
 
       page.innerHTML = `
-        ${pageHead('Asset lineage', 'One record at a time. The views below reflect relationships and events currently stored in the database.', `${actionButtons[0]?.includes('data-bt-action="event"')?actionButtons.shift():''}<form id="bt-go-asset" class="bt-head-actions"><select name="asset_code" aria-label="Choose asset">${assets.items.map(asset => `<option value="${safe(asset.asset_code)}" ${asset.asset_code === a.asset_code ? 'selected' : ''}>${safe(asset.asset_code)}</option>`).join('')}</select><button class="bt-btn" type="submit">Open</button></form>`)}
+        ${pageHead('Passport & lineage', 'Inspect battery identity, component structure, placement history and recorded measurements.', `${actionButtons[0]?.includes('data-bt-action="event"')?actionButtons.shift():''}<form id="bt-go-asset" class="bt-head-actions"><select name="asset_code" aria-label="Choose asset">${assets.items.map(asset => `<option value="${safe(asset.asset_code)}" ${asset.asset_code === a.asset_code ? 'selected' : ''}>${safe(asset.asset_code)}</option>`).join('')}</select><button class="bt-btn" type="submit">Open</button></form>`)}
         ${Workflows.banner(a.asset_code,latestTest?.state_of_health_pct==null?typeName(a.asset_type):latestTest.state_of_health_pct+'% SoH', [latestTest?.cycle_count==null?'':latestTest.cycle_count+' cycles',d.passport?.passport_id?'Passport '+d.passport.passport_id:'',statusName(a.status)].filter(Boolean).join('   /   '),Workflows.steps([childLinks.length?childLinks.length+' child links':'No children',typeName(a.asset_type),parentLinks.length?parentLinks.length+(parentLinks.length===1?' parent':' parents'):'No parent']))}
         ${panel('Current placement','Open relationships only',simpleTable(['Level','Identifier','Type'],placement))}
         <section class="bt-asset-hero"><div><h2>${safe(a.asset_code)}</h2><p>${safe(typeName(a.asset_type))} · ${safe(a.manufacturer)} · Created ${dateOnly(a.created_at)}</p></div>${statusChip(a.status)}</section>
@@ -426,7 +426,7 @@ function passportDialog(d) {
     const prefCodes = params.get('codes') || '';
     const prefDirection = params.get('direction') || 'up';
     page.innerHTML = `
-      ${pageHead('Recall analysis', 'Trace the assets connected to a component or production batch. Results are limited to the relationships recorded in this database.', '<button class="bt-btn primary" type="submit" form="bt-recall-form">Run trace</button>')}
+      ${pageHead('Recall & trace', 'Trace the assets connected to a component or production batch. Results are limited to the relationships recorded in this database.', '<button class="bt-btn primary" type="submit" form="bt-recall-form">Run trace</button>')}
       <div id="wf-trace">${Workflows.trace()}</div>
       <details class="bt-card bt-panel wf-query" open><summary>Trace settings</summary>
       <form id="bt-recall-form" class="bt-panel-body">
@@ -499,7 +499,7 @@ function passportDialog(d) {
 
   PAGES.ledger = async page => {
     page.innerHTML = `
-      ${pageHead('Event ledger', 'Chronological lifecycle records and a recomputed SHA-256 chain check. A valid hash chain is not evidence that the recorded facts were true.', `<button class="bt-btn" data-bt-action="verify">Verify chain</button><button class="bt-btn" data-bt-action="audit-json">Export audit JSON</button><button class="bt-btn primary" type="submit" form="bt-ledger-filters">Filter events</button>`)}
+      ${pageHead('Ledger & audit', 'Chronological lifecycle records and a recomputed SHA-256 chain check. A valid hash chain is not evidence that the recorded facts were true.', `<button class="bt-btn" data-bt-action="verify">Verify chain</button><button class="bt-btn" data-bt-action="audit-json">Export audit JSON</button><button class="bt-btn primary" type="submit" form="bt-ledger-filters">Filter events</button>`)}
       <div id="wf-ledger"></div>
       <div id="bt-ledger-verification"></div>
       ${(S.meta?.role_events?.[currentRole()] || []).length ? '<button class="bt-btn" data-bt-action="event">Record event</button>' : ''}
@@ -552,7 +552,7 @@ function passportDialog(d) {
         ['DQ-002','DQ-006'].includes(issue.rule_id) ? `<button class="bt-btn small" data-bt-action="close-link" data-issue-index="${index}">Guided correction</button>` : chip('Review evidence', 'neutral')
       ]);
       page.innerHTML = `
-        ${pageHead('Data quality', 'Quality rules identify inconsistencies in passports, component links and event history. A rule match is evidence to review, not proof of misconduct.', '<button class="bt-btn primary" id="wf-review">Review evidence</button>')}
+        ${pageHead('Quality & corrections', 'Quality rules identify inconsistencies in passports, component links and event history. A rule match is evidence to review, not proof of misconduct.', '<button class="bt-btn primary" id="wf-review">Review evidence</button>')}
         ${Workflows.banner('Review required',high+' high priority','Check source records before correction.')}
         <section class="bt-kpis">${cardKpi('Open findings', fmtNum(issues.length), 'Current rule matches', '◇')}${cardKpi('High severity', fmtNum(high), 'Requires review', '!')}${cardKpi('Medium severity', fmtNum(medium), 'Requires review', '△')}${cardKpi('Rules evaluated', fmtNum(rules.length), 'Explicit data-quality checks', '✓')}</section>
         ${panel('Review queue', 'Each finding includes the rule ID, affected asset, evidence, a suggested next step and known limitations.', simpleTable(['Severity', 'Rule', 'Asset', 'Finding', 'Evidence', 'Suggested action and limitation', 'Available action'], issueRows, 'No quality findings match the current dataset.'))}
