@@ -1,0 +1,90 @@
+name: Final editable planning evidence
+on:
+  push:
+    branches: [evidence/unified-release-2026-12-17]
+    paths: ['.github/workflows/package-design-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Open updated editable planning artifacts in their actual web editors
+        if: always()
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json, urllib.parse, zlib, base64
+          out=Path('release-evidence');out.mkdir(exist_ok=True)
+          status={}
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              page=b.new_page(viewport={'width':1440,'height':1000})
+              page.set_default_timeout(20000)
+              try:
+                  raw=Path('docs/verification/UnifiedRelease.drawio').read_text()
+                  encoded=urllib.parse.quote(raw,safe="~!*'()").encode()
+                  packed=zlib.compress(encoded)[2:-4]
+                  url='https://app.diagrams.net/?splash=0&ui=min&offline=1#R'+urllib.parse.quote(base64.b64encode(packed).decode(),safe='')
+                  page.goto(url,wait_until='domcontentloaded',timeout=60000)
+                  page.get_by_text('Unified release',exact=True).first.wait_for(timeout=60000)
+                  page.get_by_text('Unified release',exact=True).first.click()
+                  page.get_by_text('Python API / validation / transactions',exact=True).first.wait_for(timeout=30000)
+                  page.screenshot(path=str(out/'drawio-live-editor.png'))
+                  status['drawio']='Unified release tab and backend node confirmed in actual editor'
+              except Exception as e: status['drawio']='NOT VERIFIED: '+str(e)[:250]
+              try:
+                  page.goto('https://www.onlinegantt.com/',wait_until='domcontentloaded',timeout=60000)
+                  page.wait_for_timeout(4000)
+                  # The Online Gantt free app is linked from its landing page.
+                  if not page.locator('input[type=file]').count():
+                      for label in ['Free Gantt Chart','Launch','Start','Open (.gantt file)','Open']:
+                          a=page.get_by_text(label,exact=False).first
+                          if a.count() and a.is_visible():
+                              try:a.click(timeout=2500);page.wait_for_timeout(1500)
+                              except:pass
+                              if page.locator('input[type=file]').count():break
+                  if not page.locator('input[type=file]').count():
+                      page.goto('https://www.onlinegantt.com/#/gantt',wait_until='domcontentloaded');page.wait_for_timeout(3000)
+                  inputs=page.locator('input[type=file]')
+                  if not inputs.count():
+                      page.get_by_text('Open',exact=False).first.click();page.wait_for_timeout(1000)
+                  inputs=page.locator('input[type=file]')
+                  if not inputs.count():raise RuntimeError('No native file input located')
+                  inputs.first.set_input_files('docs/verification/ReleaseEvidence.gantt')
+                  page.get_by_text('R1  Unified navigation and workflows',exact=False).first.wait_for(timeout=30000)
+                  page.screenshot(path=str(out/'onlinegantt-live-editor.png'))
+                  status['onlinegantt']='Updated release schedule loaded in actual editor'
+              except Exception as e: status['onlinegantt']='NOT VERIFIED: '+str(e)[:250]
+              b.close()
+          (out/'editor-verification.json').write_text(json.dumps(status,indent=2))
+          print('EDITOR_RESULTS',json.dumps(status),flush=True)
+          PY
+
+      - name: Package native editable sources and genuine Lucid PNG
+        if: always()
+        run: |
+          mkdir -p release-evidence
+          cp docs/verification/UnifiedRelease.drawio docs/verification/Lab.gantt docs/verification/ReleaseEvidence.gantt docs/verification/Unified-Figma-Handoff.md release-evidence/
+          base64 -d docs/verification/Lucid-Unified-Release.png.b64 > release-evidence/Lucid-Unified-Release.png
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('release-evidence/editor-verification.json').read_text())
+          print(x)
+          assert all(not v.startswith('NOT VERIFIED') for v in x.values()), x
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BatteryTrace-native-design-and-planning
+          path: release-evidence/
+          retention-days: 30
