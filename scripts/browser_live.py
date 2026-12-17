@@ -131,6 +131,24 @@ def check(g, s):
             assert not g.locator("#export").count()
             print("PASS dated trace and failed trace clears prior results")
     print("PASS 12 design banners, active navigation and 390px width checks")
+    g.goto(s.base+"/#/overview")
+    for role,title in [("U-MFR","Assembly and inventory"),("U-SVC","Fleet health and servicing"),("U-REC","Second-life and material recovery"),("U-AUD","Integrity and trace review")]:
+        loc("#actor").select_option(role)
+        loc("text="+title).wait_for()
+    loc("#actor").select_option("U-SVC")
+    g.goto(s.base+"/#/lineage/PACK-1001")
+    loc("text=Assembly hierarchy (BOM)").wait_for()
+    click('[data-bt-action="passport"]')
+    loc("text=Digital battery passport").wait_for()
+    with g.expect_download() as passport_download:
+        click("#bt-dialog-submit")
+    passport=json.loads(passport_download.value.path().read_bytes())
+    assert passport["asset"]["asset_code"]=="PACK-1001"
+    assert passport["passport_history"]
+    print("PASS role dashboards, BOM and passport download")
+    g.goto(s.base+"/nexus.html#/architecture")
+    loc('a[href="/#/lab"]').wait_for()
+
     click('a[href="/#/lab"]')
     click('[data-route="overview"]')
     loc("#actor").select_option("U-SVC")
@@ -150,7 +168,11 @@ def check(g, s):
         click('[data-route="'+route+'"]')
         click('[data-bt-action="'+action+'"]')
         for name,value in values.items():
-            loc('#dlg [name='+name+']').fill(value)
+            control = loc('#dlg [name='+name+']')
+            if control.evaluate("(node) => node.tagName") == "SELECT":
+                control.select_option(value)
+            else:
+                control.fill(value)
         if action=="close-link":
             loc('#dlg [name=relationship_id]').select_option("8")
         with g.expect_response("**/api/"+endpoint) as post:
