@@ -21,10 +21,7 @@ replace("index.html","Synthetic records · SQLite","Synthetic data only · SQLit
 replace("static/redesign.js","the local SQLite database","your SQLite workspace")
 replace("static/app.js",'id="sqlbox"', 'id="sqlbox" readonly')
 replace("static/app.js","Read-only sandbox","Hosted demo · built-in queries only")
-replace("static/nexus.js","● SYNTHETIC DATASET","● SAVED WORKSPACE")
-replace("static/nexus.js","Demo roles are not authentication. Records are educational examples, not certified real-world measurements.","Use Classic to save a workspace recovery key. Synthetic records only.")
 replace("static/workflows.js","through the local API","through the hosted API")
-replace("static/nexus.js","Do not expose writable endpoints to the public Internet.","Use only synthetic data in your guest workspace.")
 
 # Public lab dates use the VIT calendar on both sides of the API.
 replace("domain.py","datetime.date.today()", "datetime.datetime.now(datetime.timezone(datetime.timedelta(minutes=330))).date()")
