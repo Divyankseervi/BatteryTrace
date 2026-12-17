@@ -127,18 +127,23 @@
     });
   }
 
-  function transferDialog(childCode = '') {
+  async function transferDialog(childCode = '') {
     const user = currentUser();
     if (!S.meta?.role_can_relink?.[user?.role]) {
       flash('The selected role cannot change component relationships.', 'warn');
       return;
     }
-    const body = [
-      field('Component / child asset', 'child_code', { value: childCode, placeholder: 'MOD-1001-A' }),
-      field('New parent asset', 'new_parent_code', { placeholder: 'PACK-1001' }),
+    const records=(await api('/api/assets?limit=200&sort=code')).items;
+    const eligible=records.filter(a=>!['RECYCLED','RETIRED'].includes(a.status));
+    const presetPairs=[['Tata Nexon installation','PACK-NEXON-02','VEH-NEXON-EV','Factory assembly'],['Mahindra XUV installation','PACK-XUV-01','VEH-XUV400','Factory assembly'],['Solar BESS repurposing','PACK-SOLAR-02','STORE-SOLAR-02','Second-life storage']].filter(([,c,p])=>eligible.some(a=>a.asset_code===c)&&eligible.some(a=>a.asset_code===p));
+    const presets=`<div class="full"><p class="bt-note">Select a recorded component and compatible host. Presets fill the form only; review before saving.</p><div class="bt-head-actions">${presetPairs.map(([label,c,p,reason])=>`<button type="button" class="bt-btn small" data-preset-child="${safe(c)}" data-preset-parent="${safe(p)}" data-preset-reason="${safe(reason)}">${safe(label)}</button>`).join('')}</div></div>`;
+    const body = [presets,
+      field('Component / child asset', 'child_code', { options:[{value:'',label:'Choose component'},...eligible.filter(a=>['CELL','MODULE','BATTERY_PACK'].includes(a.asset_type)).map(a=>({value:a.asset_code,label:a.asset_code+' · '+typeName(a.asset_type),selected:a.asset_code===childCode}))] }),
+      field('New parent asset', 'new_parent_code', { options:[{value:'',label:'Choose compatible parent'}] }),
       field('Effective date', 'effective_date', { type: 'date', value: today() }),
       field('Location', 'location', { required: false, placeholder: 'Facility or city' }),
-      field('Reason for transfer', 'reason', { multiline: true, full: true })
+      field('Reason for transfer', 'reason', { multiline: true, full: true }),
+      `<div class="full bt-head-actions">${['Factory assembly','Routine fleet swap','Second-life storage'].map(reason=>`<button type="button" class="bt-btn small" data-transfer-reason="${safe(reason)}">${safe(reason)}</button>`).join('')}</div>`
     ].join('');
     openDialog('Transfer a component', body, 'Apply transfer', async form => {
       const data = Object.fromEntries(new FormData(form).entries());
@@ -146,6 +151,12 @@
       await api('/api/transfers', { body: data });
       flash('The previous link was closed and the new dated link was created in one transaction.', 'ok');
     });
+    const form=el('#bt-action-form');
+    const child=form.elements.child_code,parent=form.elements.new_parent_code;
+    const refresh=()=>{const chosen=eligible.find(a=>a.asset_code===child.value);const valid={CELL:['MODULE'],MODULE:['BATTERY_PACK'],BATTERY_PACK:['VEHICLE','STORAGE_SYSTEM']}[chosen?.asset_type]||[];const before=parent.value;parent.innerHTML='<option value="">Choose compatible parent</option>'+eligible.filter(a=>a.asset_code!==child.value&&valid.includes(a.asset_type)).map(a=>`<option value="${safe(a.asset_code)}">${safe(a.asset_code)} · ${safe(typeName(a.asset_type))}</option>`).join('');if([...parent.options].some(o=>o.value===before))parent.value=before;};
+    child.addEventListener('change',refresh);refresh();
+    all('[data-preset-child]',form).forEach(b=>b.onclick=()=>{child.value=b.dataset.presetChild;refresh();parent.value=b.dataset.presetParent;form.elements.reason.value=b.dataset.presetReason;});
+    all('[data-transfer-reason]',form).forEach(b=>b.onclick=()=>{form.elements.reason.value=b.dataset.transferReason;});
   }
 
   function closeLinkDialog(issueIndex) {
