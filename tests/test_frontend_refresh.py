@@ -48,9 +48,16 @@ class FrontendRefreshTests(unittest.TestCase):
         self.assertNotIn('U-MFG', self.js)
         self.assertNotIn('U-REG', self.js)
 
-    def test_only_supported_guided_quality_repair_is_rendered(self):
-        self.assertIn("issue.rule_id === 'DQ-002'", self.js)
-        self.assertNotIn("['DQ-002', 'DQ-006']", self.js)
+    def test_guided_quality_repairs_require_explicit_historical_intent(self):
+        self.assertIn("['DQ-002','DQ-006']", self.js)
+        self.assertIn('data.correct_history = historical', self.js)
+        self.assertIn('bt-correction-boundary', self.js)
+
+    def test_restored_workflows_are_wired_to_real_records(self):
+        for marker in ('roleDashboard(packs, summary, user, assets)', 'assemblyPanel(d)',
+                       'passportDialog(await api(', 'collectAssets(', 'data-preset-child',
+                       'recycled_lithium_pct', 'raw_material_kg_co2e'):
+            self.assertIn(marker, self.js)
 
     def test_escape_function_used_for_rendered_api_data(self):
         self.assertIn('const safe = value => esc(', self.js)

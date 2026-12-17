@@ -168,7 +168,7 @@ def transfer_component(con, payload: dict, user_id):
 
 
 def close_relationship(con, payload: dict, user_id):
-    """Corrective action: end an open link (e.g. to resolve a 'multiple open parents' warning)."""
+    """End an open link or shorten a documented historical overlap."""
     user = get_user(con, user_id)
     if not domain.ROLE_CAN_RELINK.get(user['role']):
         raise DomainError(f'Role {user["role"]} may not change component links.', 'FORBIDDEN', 403)
@@ -184,19 +184,34 @@ def close_relationship(con, payload: dict, user_id):
             r = con.execute('SELECT * FROM AssetRelationship WHERE relationship_id=?', (rid,)).fetchone()
             if not r:
                 raise DomainError(f'Unknown relationship #{rid}.', 'UNKNOWN_RELATIONSHIP', 404)
-            if r['valid_to'] is not None:
-                raise DomainError(f'Relationship #{rid} is already closed ({r["valid_to"]}).', 'ALREADY_CLOSED', 409)
+            old_end = r['valid_to']
+            if old_end is not None:
+                if payload.get('correct_history') is not True or date >= old_end:
+                    raise DomainError(f'Relationship #{rid} is already closed ({old_end}).', 'ALREADY_CLOSED', 409)
+                overlaps = con.execute("""SELECT COUNT(*) FROM AssetRelationship
+                    WHERE child_asset_id=? AND relationship_id<>?
+                      AND valid_from < ? AND ? < COALESCE(valid_to,'9999-12-31')""",
+                    (r['child_asset_id'], rid, old_end, r['valid_from'])).fetchone()[0]
+                if not overlaps:
+                    raise DomainError('Only a documented historical overlap may be shortened.', 'NO_OVERLAP', 409)
             if date <= r['valid_from']:
                 raise DomainError(f'valid_to must be after valid_from ({r["valid_from"]}).', 'BAD_INTERVAL', 409)
             child = con.execute('SELECT * FROM Asset WHERE asset_id=?', (r['child_asset_id'],)).fetchone()
             parent = con.execute('SELECT asset_code FROM Asset WHERE asset_id=?', (r['parent_asset_id'],)).fetchone()
-            _date_window(con, child, date, label='valid_to')
+            # Historical validity and the time of the audit entry are distinct.
+            # Never backdate a new ledger event to revise historical evidence.
+            recorded_at = date
+            if payload.get('correct_history') is True:
+                if date > domain.today() or date < child['created_at']:
+                    raise DomainError('The corrected date must fall within the asset lifetime.', 'BAD_INTERVAL', 409)
+                recorded_at = domain.today()
+            _date_window(con, child, recorded_at, label='Correction recording date')
             domain.check_transition('TRANSFERRED', child['asset_type'], child['status'], user['role'])
             con.execute('UPDATE AssetRelationship SET valid_to=? WHERE relationship_id=?', (date, rid))
-            ev = audit.append_event(con, asset_id=child['asset_id'], event_type='TRANSFERRED', event_at=date, location='Not recorded',
-                                    organization=user['organization'], notes=f'CORRECTION: closed link {parent["asset_code"]} → {child["asset_code"]}. Reason: {reason}'[:MAX_NOTES],
+            ev = audit.append_event(con, asset_id=child['asset_id'], event_type='TRANSFERRED', event_at=recorded_at, location='Not recorded',
+                                    organization=user['organization'], notes=f'CORRECTION: link #{rid} {parent["asset_code"]} → {child["asset_code"]}, end {old_end or "open"} → {date}. Reason: {reason}'[:MAX_NOTES],
                                     actor_id=user['user_id'], evidence_status='SELF_REPORTED', evidence_ref=None, idempotency_key=None)
-            return {'ok': True, 'event_id': ev, 'message': 'Relationship closed.'}
+            return {'ok': True, 'event_id': ev, 'message': 'Relationship corrected.'}
     return _guard(work)
 
 

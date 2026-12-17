@@ -273,6 +273,23 @@ class TransferTests(DbCase):
         codes = {i['code'] for i in services.find_issues(self.con)}
         self.assertIn('OVERLAPPING_PARENT_HISTORY', codes); self.assertNotIn('MULTIPLE_OPEN_PARENTS', codes)
 
+    def test_historical_overlap_correction_shortens_only_with_explicit_intent(self):
+        import audit
+        older = self.one("SELECT relationship_id FROM AssetRelationship WHERE parent_asset_id='A011' AND child_asset_id='A012'")
+        services.close_relationship(self.con, {'relationship_id': older, 'valid_to': '2026-01-01', 'reason': 'initial mistaken end'}, 'U-SVC')
+        self.assertIn('OVERLAPPING_PARENT_HISTORY', {i['code'] for i in services.find_issues(self.con)})
+        payload = {'relationship_id': older, 'valid_to': '2024-11-20', 'reason': 'verified transfer date'}
+        with self.assertRaises(DomainError) as cm:
+            services.close_relationship(self.con, payload, 'U-SVC')
+        self.assertEqual(cm.exception.code, 'ALREADY_CLOSED')
+        services.close_relationship(self.con, dict(payload, correct_history=True), 'U-SVC')
+        self.assertNotIn('OVERLAPPING_PARENT_HISTORY', {i['code'] for i in services.find_issues(self.con)})
+        self.assertEqual(self.one("SELECT valid_to FROM AssetRelationship WHERE relationship_id="+str(older)), '2024-11-20')
+        self.assertTrue(audit.verify_chain(self.con)['ok'])
+        with self.assertRaises(DomainError) as cm:
+            services.close_relationship(self.con, dict(payload, correct_history=True, valid_to='2025-01-01'), 'U-SVC')
+        self.assertEqual(cm.exception.code, 'ALREADY_CLOSED')
+
 
 class DataQualityTests(DbCase):
     triggers = False   # we need to be able to plant bad rows

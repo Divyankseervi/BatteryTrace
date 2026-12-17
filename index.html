@@ -17,40 +17,41 @@
         <span class="wf-logo"></span><b>BatteryTrace</b></a>
       <div class="bt-nav-label">Workspace</div>
       <nav class="bt-nav" aria-label="Main navigation">
-        <a href="#/overview" data-route="overview"><span class="bt-nav-icon">◫</span>Workspace overview</a>
-        <a href="#/assets" data-route="assets"><span class="bt-nav-icon">▦</span>Asset register</a>
-        <a href="#/lineage" data-route="lineage"><span class="bt-nav-icon">⌘</span>Asset lineage</a>
-        <a href="#/recall" data-route="recall"><span class="bt-nav-icon">◎</span>Recall analysis</a>
-        <a href="#/ledger" data-route="ledger"><span class="bt-nav-icon">≋</span>Event ledger</a>
-        <a href="#/quality" data-route="quality"><span class="bt-nav-icon">◇</span>Data quality <span class="bt-nav-count" id="navCount"></span></a>
+        <a href="#/overview" data-route="overview"><span class="bt-nav-icon">◫</span>Overview</a>
+        <a href="#/assets" data-route="assets"><span class="bt-nav-icon">▦</span>Asset registry</a>
+        <a href="#/lineage" data-route="lineage"><span class="bt-nav-icon">⌘</span>Passport &amp; lineage</a>
+        <a href="#/recall" data-route="recall"><span class="bt-nav-icon">◎</span>Recall &amp; trace</a>
+        <a href="#/ledger" data-route="ledger"><span class="bt-nav-icon">≋</span>Ledger &amp; audit</a>
+        <a href="#/quality" data-route="quality"><span class="bt-nav-icon">◇</span>Quality &amp; corrections <span class="bt-nav-count" id="navCount"></span></a>
       </nav>
 
+      <div class="bt-nav-label bt-nav-label-secondary">Engineering</div>
       <nav class="bt-nav" aria-label="Engineering navigation">
 
         <a href="#/lab" data-route="lab"><span class="bt-nav-icon">⌘</span>System &amp; data model</a>
       </nav>
-      <a class="wf-switch" href="/nexus.html">Nexus console ↗</a><div class="bt-sidebar-spacer"></div>
+      <div class="bt-sidebar-spacer"></div>
       <div class="bt-prototype-card" role="note">
         <span class="bt-prototype-dot"></span>
         <div><b>Local prototype</b><small>Synthetic records · SQLite</small></div>
       </div>
-      <div class="bt-sidebar-foot">BatteryTrace · Engineering build<br>Not a production compliance system</div>
+      <div class="bt-sidebar-foot">BatteryTrace · Engineering workspace<br>Not a production compliance system</div>
     </aside>
 
     <div class="bt-main-column">
       <header class="bt-topbar">
         <div class="bt-breadcrumb"><span>Battery intelligence</span><span class="bt-crumb-sep">/</span><b id="title">Workspace overview</b></div>
         <div class="bt-topbar-right">
-          <span class="bt-env"><i></i> CLASSIC</span>
-          <label class="bt-actor-wrap" for="actor"><span>Workspace role</span><select id="actor" aria-label="Choose demonstration role"></select></label>
+          <span class="bt-env"><i></i> OPERATIONS</span>
+          <label class="bt-actor-wrap" for="actor"><span>Workspace role (demo)</span><select id="actor" aria-label="Choose demonstration role"></select></label>
           <span class="bt-avatar" aria-hidden="true">BT</span>
         </div>
       </header>
       <div class="bt-page-wrap">
-        <div class="bt-page-intro"><div><p class="bt-eyebrow">BATTERY LIFECYCLE WORKSPACE</p><p id="purpose" class="bt-page-purpose">Inspect assets, relationships and lifecycle evidence.</p></div><span class="bt-local-tag">SAMPLE WORKSPACE</span></div>
+        <div class="bt-page-intro"><div><p class="bt-eyebrow">BATTERY LIFECYCLE WORKSPACE</p><p id="purpose" class="bt-page-purpose">Inspect assets, relationships and lifecycle evidence.</p></div><span class="bt-local-tag">SAVED RECORDS</span></div>
         <div id="flash" class="live" role="status" aria-live="polite"></div>
         <main id="page" class="bt-page" tabindex="-1"></main>
-        <footer class="bt-footer"><span>BatteryTrace engineering prototype</span><span>Records shown here are synthetic unless replaced with verified source data.</span></footer>
+        <footer class="bt-footer"><span>BatteryTrace · Lifecycle operations</span><span>Sample records · Not independently certified</span></footer>
       </div>
     </div>
   </div>

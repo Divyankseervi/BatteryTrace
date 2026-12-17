@@ -22,3 +22,9 @@ jobs:
         run: node --check static/app.js && node --check static/lab.js && node --check static/redesign.js && node --check static/nexus.js
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Install browser test dependencies
+        if: matrix.python-version == '3.12'
+        run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - name: Browser workflow regression
+        if: matrix.python-version == '3.12'
+        run: python scripts/browser_live.py

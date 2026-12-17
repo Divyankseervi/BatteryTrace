@@ -1,4 +1,4 @@
-"""Smoke checks for the additive Nexus read-only console.
+"""Smoke checks for the legacy Nexus redirect and unified workspace.
 
 The shared ServerCase starts a real server with an isolated throw-away SQLite database.
 """
@@ -9,11 +9,11 @@ from harness import ServerCase
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class NexusRoutingTests(ServerCase):
+class UnifiedRoutingTests(ServerCase):
     def test_nexus_html_served_with_strict_csp(self):
         status, html, headers = self.get('/nexus.html')
         self.assertEqual(status, 200)
-        self.assertIn('BatteryTrace Nexus', html)
+        self.assertIn('Opening the unified BatteryTrace workspace', html)
         self.assertIn('/static/nexus.js', html)
         self.assertIn("script-src 'self'", headers.get('Content-Security-Policy', ''))
         self.assertNotIn('<script>', html)
@@ -22,14 +22,16 @@ class NexusRoutingTests(ServerCase):
         status, js, headers = self.get('/static/nexus.js')
         self.assertEqual(status, 200)
         self.assertIn('application/javascript', headers.get('Content-Type', ''))
-        self.assertIn("api('/api/summary')", js)
+        self.assertIn('location.replace', js)
+        self.assertIn('registry:"assets"', js)
+        self.assertIn('audit:"ledger"', js)
         self.assertNotIn('style=', js)
         status, css, headers = self.get('/static/nexus.css')
         self.assertEqual(status, 200)
         self.assertIn('text/css', headers.get('Content-Type', ''))
         self.assertIn('color-scheme:dark', css)
 
-    def test_nexus_contract_matches_actual_data(self):
+    def test_unified_contract_matches_actual_data(self):
         status, summary, _ = self.get('/api/summary')
         self.assertEqual(status, 200)
         self.assertIsInstance(summary['assets'], int)
