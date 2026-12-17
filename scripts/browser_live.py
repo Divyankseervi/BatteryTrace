@@ -167,14 +167,14 @@ def check(g, s):
         ("quality","close-link","relationships/close",dict(valid_to="2024-11-20",reason="Lab correction to old link"))]:
         click('[data-route="'+route+'"]')
         click('[data-bt-action="'+action+'"]')
+        if action=="close-link":
+            loc('#dlg [name=relationship_id]').select_option("8")
         for name,value in values.items():
             control = loc('#dlg [name='+name+']')
             if control.evaluate("(node) => node.tagName") == "SELECT":
                 control.select_option(value)
             else:
                 control.fill(value)
-        if action=="close-link":
-            loc('#dlg [name=relationship_id]').select_option("8")
         with g.expect_response("**/api/"+endpoint) as post:
             click("#bt-dialog-submit")
         assert post.value.status==201,post.value.text()
