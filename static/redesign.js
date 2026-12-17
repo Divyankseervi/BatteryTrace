@@ -287,20 +287,21 @@ function passportDialog(d) {
 
         ${pageHead('Workspace overview', '', '<a class="bt-btn primary" href="#/assets">Open register</a>')}
         ${Workflows.banner('Active records',summary.active_passports+' passports', summary.issues+' data quality findings to review',Workflows.pack([c.active_mobility,c.second_life_storage,c.in_repair,c.recycled]))}
-        ${panel('Lifecycle distribution','',Workflows.distribution(summary.by_status))}
         <section class="bt-kpis" aria-label="Database summary">
           ${cardKpi('Tracked assets', fmtNum(summary.assets), 'All asset types and statuses', '▦')}
           ${cardKpi('Battery packs', fmtNum(summary.battery_packs), 'Battery pack records in Asset', '▰')}
           ${cardKpi('Active passports', fmtNum(summary.active_passports), 'Passport rows with ACTIVE status', '▤')}
           ${cardKpi('Lifecycle events', fmtNum(summary.events), 'Append-only event records', '≋')}
         </section>
-        <div class="bt-grid">
-
+        <div class="bt-grid bt-grid-equal">
+          ${panel('Lifecycle distribution','All recorded asset types and lifecycle statuses.',Workflows.distribution(summary.by_status))}
           ${panel('Items needing attention', 'High-severity data-quality rule matches from this database.', `${attentionBody}<div class="bt-spacer-10"></div>${audit.ok ? `<div class="bt-success-box">Event chain passed · ${fmtNum(audit.checked)} records checked.</div>` : `<div class="bt-warning-box">Event chain failed at event #${safe(audit.first_bad_event_id)}. ${safe(audit.reason)}</div>`}`)}
         </div>
+        ${panel('Shortcuts', 'Actions available to the currently selected demonstration role.', `<div class="bt-actions-grid">${roleActions.join('')}</div>${userFootnote()}`)}
+        <div class="bt-spacer-14"></div>
         ${roleDashboard(packs, summary, user, assets)}
         <div class="bt-spacer-14"></div>
-        ${panel('Shortcuts', 'Actions available to the currently selected demonstration role.', `<div class="bt-actions-grid">${roleActions.join('')}</div>${userFootnote()}`)}
+        ${panel('Circular economy', 'Recorded pack lifecycle states and material declarations; not live telemetry.', `<div class="bt-facts">${[['Active packs',c.active_mobility],['Second-life packs',c.second_life_storage],['In repair',c.in_repair],['Recycled packs',c.recycled],['Mean latest recorded SoH (%)',c.avg_fleet_soh],['Mean carbon intensity (kg CO₂e/kWh)',c.avg_carbon_intensity],['Declared lithium (kg)',c.minerals_tracked?.lithium_kg],['Declared cobalt (kg)',c.minerals_tracked?.cobalt_kg],['Declared nickel (kg)',c.minerals_tracked?.nickel_kg]].map(([label,value])=>`<div class="bt-fact"><span>${safe(label)}</span><b>${safe(value??'Not recorded')}</b></div>`).join('')}</div>`)}
         <div class="bt-spacer-14"></div>
         ${panel('Recent lifecycle activity', 'Most recent recorded events returned by the API.', simpleTable(['Date', 'Asset', 'Event', 'Organisation', 'Evidence status'], eventRows, 'No lifecycle events are recorded yet.'), `<a class="bt-inline-link" href="#/ledger">Open event ledger →</a>`)}
         <div class="bt-spacer-14"></div>
@@ -319,7 +320,7 @@ function passportDialog(d) {
         <div class="bt-field"><label for="bt-type">Asset type</label><select id="bt-type" name="type"><option value="">All types</option>${['BATTERY_PACK', 'VEHICLE', 'STORAGE_SYSTEM', 'MODULE', 'CELL'].map(v => `<option value="${v}">${typeName(v)}</option>`).join('')}</select></div>
         <div class="bt-field"><label for="bt-sort">Sort</label><select id="bt-sort" name="sort"><option value="type">Type and code</option><option value="code">Code</option><option value="status">Status</option><option value="last_event">Latest event</option></select></div>
         <button class="bt-btn primary" type="submit">Apply filters</button>
-        <a class="bt-btn" id="bt-csv" href="/api/assets.csv">Export CSV</a>
+        <a class="bt-btn" id="bt-csv" href="/api/assets.csv" download>Export CSV</a>
       </form>
       <section class="bt-card bt-panel">${panelHead('Asset records', 'Filter results are loaded from the local SQLite database.', '<span id="bt-asset-meta" class="bt-note"></span>')}<div id="bt-asset-results">${loading()}</div></section>`;
     const form = el('#bt-asset-filters', page);
@@ -498,7 +499,7 @@ function passportDialog(d) {
 
   PAGES.ledger = async page => {
     page.innerHTML = `
-      ${pageHead('Event ledger', 'Chronological lifecycle records and a recomputed SHA-256 chain check. A valid hash chain is not evidence that the recorded facts were true.', `<button class="bt-btn" data-bt-action="verify">Verify chain</button><button class="bt-btn primary" type="submit" form="bt-ledger-filters">Filter events</button>`)}
+      ${pageHead('Event ledger', 'Chronological lifecycle records and a recomputed SHA-256 chain check. A valid hash chain is not evidence that the recorded facts were true.', `<button class="bt-btn" data-bt-action="verify">Verify chain</button><button class="bt-btn" data-bt-action="audit-json">Export audit JSON</button><button class="bt-btn primary" type="submit" form="bt-ledger-filters">Filter events</button>`)}
       <div id="wf-ledger"></div>
       <div id="bt-ledger-verification"></div>
       ${(S.meta?.role_events?.[currentRole()] || []).length ? '<button class="bt-btn" data-bt-action="event">Record event</button>' : ''}
@@ -580,6 +581,10 @@ function passportDialog(d) {
       else if (action === 'diagnostic') diagnosticDialog(button.dataset.code || '');
       else if (action === 'transfer') await transferDialog(button.dataset.code || '');
       else if (action === 'passport') passportDialog(await api('/api/lineage/' + encodeURIComponent(button.dataset.code)));
+      else if (action === 'audit-json') {
+        const result=await api('/api/audit/verify');
+        const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='batterytrace-audit.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }
       else if (action === 'verify') {
         button.disabled = true;
         const result = await api('/api/audit/verify');
@@ -618,12 +623,12 @@ function passportDialog(d) {
 
   // Fix page names in the shared router without changing its route contract.
   if (typeof ROUTES !== 'undefined') {
-    ROUTES.overview = ['Workspace overview', 'A live read of the local battery lifecycle dataset.'];
-    ROUTES.assets = ['Asset register', 'Search and inspect tracked assets.'];
-    ROUTES.lineage = ['Asset lineage', 'Passport history, diagnostics and recorded relationships.'];
-    ROUTES.recall = ['Recall analysis', 'Trace an asset or batch through recorded relationships.'];
-    ROUTES.ledger = ['Event ledger', 'Chronological events and SHA-256 chain verification.'];
-    ROUTES.quality = ['Data quality', 'Inspect rule matches and available corrective actions.'];
+    ROUTES.overview = ['Overview', 'A live read of the local battery lifecycle dataset.'];
+    ROUTES.assets = ['Asset registry', 'Search and inspect tracked assets.'];
+    ROUTES.lineage = ['Passport & lineage', 'Passport history, diagnostics and recorded relationships.'];
+    ROUTES.recall = ['Recall & trace', 'Trace an asset or batch through recorded relationships.'];
+    ROUTES.ledger = ['Ledger & audit', 'Chronological events and SHA-256 chain verification.'];
+    ROUTES.quality = ['Quality & corrections', 'Inspect rule matches and available corrective actions.'];
     ROUTES.lab = ['System & data model', 'Inspect the database schema, SQL examples and experiments.'];
   }
 })();
