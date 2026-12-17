@@ -82,7 +82,17 @@ jobs:
                       if tab=='neo4j':
                           g.locator('#neoCode').wait_for(timeout=90000)
                           if not g.locator('[data-act="neo4jtrace"]').is_disabled():
-                              g.locator('[data-act="neo4jtrace"]').click();g.wait_for_function("document.querySelector('#neo4jOut').innerText.length > 30",timeout=90000);wait()
+                              g.locator('[data-act="neo4jtrace"]').click()
+                              import time
+                              deadline=time.monotonic()+90
+                              while time.monotonic()<deadline:
+                                  result=g.locator('#neo4jOut').inner_text().strip()
+                                  if len(result)>30 and not ('Loading' in result or 'Querying' in result): break
+                                  g.wait_for_timeout(400)
+                              else: raise RuntimeError('Neo4j result was not displayed')
+                              wait()
+                              if g.locator('#neo4jOut .bad,#neo4jOut .bt-error').count():raise RuntimeError('Neo4j graph returned an error')
+                              print('NEO4J_RESULT',result[:600],flush=True)
                       if tab=='sql':
                           g.locator('[data-act="runsql"]').click();wait()
                       shot('lab-'+tab+'-page','Engineering lab — '+tab,full=True)
