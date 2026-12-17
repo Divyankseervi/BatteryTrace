@@ -81,56 +81,46 @@ def check(g, s):
                         with g.expect_response("**/api/sql") as sql:
                             click('[data-act="'+action+'"]')
                         assert sql.value.status==200,sql.value.text()
-    click('a[href="/nexus.html"]')
-    for page in "overview registry recall audit architecture".split():
-        click('.nav a[href="#/'+page+'"]')
-        loc('a[aria-current="page"][href="#/'+page+'"]').wait_for()
-        if page=="overview":
-            assert "22" in loc(".kpis").inner_text()
-            assert g.locator(".bar rect").count()==4
-            click("#refresh")
-            loc(".kpis").wait_for()
-        if page=="registry":
-            loc("[name=q]").fill("PACK-1001")
-            click("#find button")
-            loc("text=1–1 of 1").wait_for()
-            with g.expect_download() as download:
-                click("a[download]")
-            with download.value.path().open(encoding="utf-8-sig") as f:
-                assert [r["asset_code"] for r in csv.DictReader(f)]==["PACK-1001"]
-            print("PASS filtered CSV")
-        if page=="recall":
-            loc("[name=batch]").fill("NC-2024-W03")
-            click(".top button")
-            loc("#export").wait_for()
-            assert "VEH-2048" in loc("tbody").inner_text()
-        if page=="audit":
-            click("#verify")
-            loc("text=Chain valid").wait_for()
-        if page in ("recall","audit"):
-            with g.expect_download() as download:
-                click("#export")
-            data=json.loads(download.value.path().read_bytes())
-            if page=="audit":
-                assert data["ok"] and data["checked"]==15
-            else:
-                assert data["counts"]["affected_total"]==5
-            print("PASS",page,"JSON")
-        snap("n-"+page)
-        if page=="recall":
-            loc("[name=direction]").select_option("down")
-            loc("[name=mode]").select_option("AS_OF")
-            loc("[name=as_of]").fill("2025-06-01")
-            click("#trace button")
-            loc("#export").wait_for()
-            assert loc("[name=direction]").input_value()=="down"
-            assert "2025-06-01" in loc(".focus").inner_text()
-            loc("[name=batch]").fill("BT-NO-SUCH-BATCH")
-            click("#trace button")
-            loc("[role=alert]").wait_for()
-            assert not g.locator("#export").count()
-            print("PASS dated trace and failed trace clears prior results")
-    print("PASS 12 design banners, active navigation and 390px width checks")
+    assert not g.locator('a[href="/nexus.html"]').count()
+    for legacy,route in [("registry","assets"),("audit","ledger"),("architecture","lab"),("recall","recall"),("overview","overview")]:
+        g.goto(s.base+"/nexus.html#/"+legacy)
+        loc('[data-route="'+route+'"][aria-current="page"]').wait_for()
+    g.goto(s.base+"/#/assets")
+    loc("#bt-q").fill("PACK-1001")
+    click('button[form="bt-asset-filters"]')
+    with g.expect_download() as download:
+        click("#bt-csv")
+    with download.value.path().open(encoding="utf-8-sig") as f:
+        assert [r["asset_code"] for r in csv.DictReader(f)]==["PACK-1001"]
+    print("PASS unified filtered CSV")
+    g.goto(s.base+"/#/ledger")
+    loc("#bt-ledger-verification").wait_for()
+    with g.expect_download() as download:
+        click('[data-bt-action="audit-json"]')
+    audit=json.loads(download.value.path().read_bytes())
+    assert audit["ok"] and audit["checked"]==15
+    print("PASS unified audit export")
+    g.goto(s.base+"/#/recall")
+    loc("#bt-scope").select_option("batch")
+    loc("#bt-scope-value").fill("NC-2024-W03")
+    click('button[form="bt-recall-form"]')
+    loc('[data-bt-action="recall-json"]').wait_for()
+    with g.expect_download() as download:
+        click('[data-bt-action="recall-json"]')
+    recall=json.loads(download.value.path().read_bytes())
+    assert recall["counts"]["affected_total"]==5
+    print("PASS unified recall export")
+    loc(".wf-query summary").click()
+    loc("#bt-mode").select_option("AS_OF")
+    loc("#bt-asof").fill("2025-06-01")
+    click('button[form="bt-recall-form"]')
+    loc('[data-bt-action="recall-json"]').wait_for()
+    loc(".wf-query summary").click()
+    loc("#bt-scope-value").fill("BT-NO-SUCH-BATCH")
+    click('button[form="bt-recall-form"]')
+    loc("#bt-recall-results [role=alert]").wait_for()
+    assert not g.locator('[data-bt-action="recall-json"]').count()
+    print("PASS historical trace, invalid trace and single navigation")
     g.goto(s.base+"/#/overview")
     for role,title in [("U-MFR","Assembly and inventory"),("U-SVC","Fleet health and servicing"),("U-REC","Second-life and material recovery"),("U-AUD","Integrity and trace review")]:
         loc("#actor").select_option(role)
@@ -146,10 +136,6 @@ def check(g, s):
     assert passport["asset"]["asset_code"]=="PACK-1001"
     assert passport["passport_history"]
     print("PASS role dashboards, BOM and passport download")
-    g.goto(s.base+"/nexus.html#/architecture")
-    loc('a[href="/#/lab"]').wait_for()
-
-    click('a[href="/#/lab"]')
     click('[data-route="overview"]')
     loc("#actor").select_option("U-SVC")
     click('[data-bt-action="event"]')
@@ -190,13 +176,13 @@ def check(g, s):
     assert "94.2% SoH" in loc(".wf-banner").inner_text()
     assert "MOD-1001-B" not in loc(".bt-table").inner_text()
     print("PASS live severity, diagnostic and placement updates")
-    g.goto(s.base+"/nexus.html")
     g.set_viewport_size({"width":390,"height":844})
-    for page in "overview registry recall audit architecture".split():
-        click('.nav a[href="#/'+page+'"]')
-        loc('a[aria-current="page"][href="#/'+page+'"]').wait_for()
-        assert g.evaluate("document.documentElement.scrollWidth<=innerWidth"),page
-    print("PASS five mobile width checks")
+    for route in "overview assets lineage recall ledger quality lab".split():
+        g.goto(s.base+"/#/"+route)
+        loc('[data-route="'+route+'"][aria-current="page"]').wait_for()
+        loc(".wf-banner").wait_for()
+        assert g.evaluate("document.documentElement.scrollWidth<=innerWidth"),route
+    print("PASS unified mobile width checks")
     g.set_viewport_size({"width":1440,"height":900})
     g.goto(s.base+"/#/overview")
     for role,code,kind,expected in [("U-SVC","PACK-1001","REPURPOSED","SECOND_LIFE"),("U-REC","PACK-5001","RECYCLED","RECYCLED")]:
