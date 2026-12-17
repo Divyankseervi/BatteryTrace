@@ -150,7 +150,7 @@
 
   function closeLinkDialog(issueIndex) {
     const issue = state.issues[issueIndex];
-    if (!issue || issue.rule_id !== 'DQ-002') return;
+    if (!issue || !['DQ-002','DQ-006'].includes(issue.rule_id)) return;
     if (!S.meta?.role_can_relink?.[currentRole()]) {
       flash('The selected role cannot correct relationship links.', 'warn');
       return;
@@ -161,7 +161,7 @@
       return;
     }
     const body = `<div class="bt-warning-box full">${safe(issue.detail)}<br>Check the physical record before deciding which link is obsolete.</div>${field('Relationship to close', 'relationship_id', { options: ids.map(id => ({ value: id, label: `Link #${id}` })) })}${field('Effective closure date', 'valid_to', { type: 'date', value: today() })}${field('Correction reason', 'reason', { full: true, multiline: true })}`;
-    openDialog('Correct a conflicting parent link', body, 'Close selected link', async form => {
+    openDialog(issue.rule_id==='DQ-006'?'Review historical overlap':'Correct a conflicting parent link', body, 'Close selected link', async form => {
       const data = Object.fromEntries(new FormData(form).entries());
       await api('/api/relationships/close', { body: data });
       flash('Relationship closed and a corrective event appended to the ledger.', 'ok');
@@ -179,7 +179,7 @@
       safe(asset.current_location || 'Not recorded'),
       asset.latest_soh == null ? chip('Not tested', 'neutral') : `${safe(Number(asset.latest_soh).toFixed(1))}%`,
       statusChip(asset.status),
-      asset.passport_id ? `<span class="mono">${safe(asset.passport_id)}</span>` : chip('No active passport', 'warn'),
+      asset.passport_id ? `<button class="bt-btn small" data-bt-action="passport" data-code="${safe(asset.asset_code)}">${safe(asset.passport_id)}</button>` : chip('No active passport', 'warn'),
       asset.open_parents > 1 ? chip(`${asset.open_parents} parents`, 'bad') : safe(asset.open_parents),
       `<a class="bt-btn small" href="${assetHref(asset.asset_code)}">Inspect</a>`
     ]);
@@ -190,6 +190,38 @@
     const meta = el('#bt-asset-meta', page);
     if (meta) meta.textContent = `${fmtNum(data.total)} matching assets`;
   }
+
+function roleDashboard(packs, summary, user, assets) {
+  const role=user?.role||'SERVICE', active=packs.filter(a=>a.status==='ACTIVE'), stock=active.filter(a=>Number(a.open_parents)===0), fleet=active.filter(a=>Number(a.open_parents)>0), recovery=packs.filter(a=>['SECOND_LIFE','RECYCLED','RETIRED'].includes(a.status)), measured=fleet.filter(a=>a.latest_soh!=null&&Number.isFinite(Number(a.latest_soh)));
+  const avg=measured.length?(measured.reduce((t,a)=>t+Number(a.latest_soh),0)/measured.length).toFixed(1)+'%':'No tests';
+  const definitions={
+    MANUFACTURER:['Assembly and inventory',stock,[['Unassigned active packs',stock.length],['Linked active packs',fleet.length],['Active passports',summary.active_passports]],'transfer','Install / transfer'],
+    SERVICE:['Fleet health and servicing',fleet,[['Linked active packs',fleet.length],['Measured packs',measured.length],['Mean measured SoH',avg]],'diagnostic','Log health test'],
+    RECYCLER:['Second-life and material recovery',recovery,[['Second-life packs',packs.filter(a=>a.status==='SECOND_LIFE').length],['Recycled packs',packs.filter(a=>a.status==='RECYCLED').length],['Retired packs',packs.filter(a=>a.status==='RETIRED').length]],'event','Record lifecycle event'],
+    AUDITOR:['Integrity and trace review',packs,[['Events checked',summary.audit?.checked??'Not checked'],['Open findings',summary.issues],['Chain status',summary.audit?.ok===true?'Passed':summary.audit?.ok===false?'Failed':'Unknown']],null,null]
+  };
+  const [title,rows,metrics,action,label]=definitions[role]||definitions.SERVICE;
+  const allowed=action==='transfer'?S.meta?.role_can_relink?.[role]:action==='diagnostic'?['MANUFACTURER','SERVICE'].includes(role):action==='event'?(S.meta?.role_events?.[role]||[]).length:false;
+  const cards=`<div class="bt-kpis bt-kpis-three">${metrics.map(([name,value])=>cardKpi(name,typeof value==='number'?fmtNum(value):value,'From recorded data','•')).join('')}</div>`;
+  const table=simpleTable(['Pack','Batch','Placement','Status','SoH','Action'],rows.map(a=>[assetLink(a.asset_code),safe(a.batch_code||'Not recorded'),safe(a.host_product||a.current_location||'Not recorded'),statusChip(a.status),a.latest_soh==null?'Not tested':safe(a.latest_soh)+'%',allowed?`<button class="bt-btn small" data-bt-action="${safe(action)}" data-code="${safe(a.asset_code)}">${safe(label)}</button>`:`<a class="bt-btn small" href="${assetHref(a.asset_code)}">Inspect</a>`]),'No matching packs.');
+  return panel(title,`${roleName(role)} view · ${packs.length} pack records loaded${assets.total>assets.items.length?' (partial result)':''}. Recorded health is not live telemetry.`,cards+table,role==='AUDITOR'?'<a class="bt-btn small" href="#/quality">Review findings</a>':'');
+}
+
+function assemblyPanel(d) {
+  const rels=(d.relationships||[]).filter(r=>!r.valid_to);if(!rels.length)return panel('Assembly hierarchy (BOM)','Current recorded relationships.',empty('No open links.'));
+  const nodes=new Map((d.nodes||[]).map(n=>[n.asset_code,n])),children=new Map(),childCodes=new Set(),allCodes=new Set();
+  for(const r of rels){if(!children.has(r.p_code))children.set(r.p_code,[]);children.get(r.p_code).push(r.c_code);childCodes.add(r.c_code);allCodes.add(r.p_code);allCodes.add(r.c_code);}
+  const roots=[...allCodes].filter(x=>!childCodes.has(x));let count=0;
+  function branch(code,path){if(path.has(code))return `<li>${safe(code)} — repeated link</li>`;if(++count>500)return '<li>Display limit reached.</li>';const n=nodes.get(code),kids=children.get(code)||[],next=new Set(path);next.add(code);const label=`${assetLink(code)} ${chip(typeName(n?.asset_type))}${code===d.asset.asset_code?' '+chip('Selected','ok'):''}`;return kids.length?`<li><details open><summary>${label}</summary><ul>${kids.map(k=>branch(k,next)).join('')}</ul></details></li>`:`<li>${label}</li>`;}
+  return panel('Assembly hierarchy (BOM)','Expand branches or select a component. Conflicting placements remain visible.',`<ul class="plain">${(roots.length?roots:[d.asset.asset_code]).map(x=>branch(x,new Set())).join('')}</ul>`);
+}
+
+function passportDialog(d) {
+  const a=d.asset,p=d.passport||d.passport_history?.[0];if(!p){flash('No passport record is available.','warn');return;}
+  const facts=[['Asset',a.asset_code],['Manufacturer',a.manufacturer],['Chemistry',a.chemistry],['Capacity (kWh)',a.capacity_kwh],['Passport ID',p.passport_id],['Version',p.passport_version],['Status',p.status],['Issued',p.issued_at],['Previous passport',p.previous_passport_id],['Latest measured SoH (%)',d.tests?.[0]?.state_of_health_pct],['Cycles',d.tests?.[0]?.cycle_count]];
+  const body=`<div class="full"><p>BatteryTrace digital passport · synthetic demonstration record, not a regulatory certificate.</p>${simpleTable(['Field','Recorded value'],facts.map(([k,v])=>[safe(k),safe(v??'Not recorded')]))}<p class="bt-note">Export includes version history, declarations and diagnostic evidence.</p></div>`;
+  openDialog('Digital battery passport',body,'Download JSON',async()=>{const payload={notice:'Synthetic demonstration passport; not independently certified',asset:a,passport:p,passport_history:d.passport_history,carbon:d.carbon,minerals:d.minerals,tests:d.tests,relationships:d.relationships};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=a.asset_code.replace(/[^a-zA-Z0-9_-]/g,'_')+'-passport.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+}
 
   PAGES.overview = async page => {
     page.innerHTML = loading('Reading the BatteryTrace dataset…');
@@ -233,6 +265,8 @@
 
           ${panel('Items needing attention', 'High-severity data-quality rule matches from this database.', `${attentionBody}<div class="bt-spacer-10"></div>${audit.ok ? `<div class="bt-success-box">Event chain passed · ${fmtNum(audit.checked)} records checked.</div>` : `<div class="bt-warning-box">Event chain failed at event #${safe(audit.first_bad_event_id)}. ${safe(audit.reason)}</div>`}`)}
         </div>
+        ${roleDashboard(packs, summary, user, assets)}
+        <div class="bt-spacer-14"></div>
         ${panel('Shortcuts', 'Actions available to the currently selected demonstration role.', `<div class="bt-actions-grid">${roleActions.join('')}</div>${userFootnote()}`)}
         <div class="bt-spacer-14"></div>
         ${panel('Recent lifecycle activity', 'Most recent recorded events returned by the API.', simpleTable(['Date', 'Asset', 'Event', 'Organisation', 'Evidence status'], eventRows, 'No lifecycle events are recorded yet.'), `<a class="bt-inline-link" href="#/ledger">Open event ledger →</a>`)}
@@ -310,6 +344,7 @@
       if ((S.meta?.role_events?.[currentRole()] || []).length) actionButtons.push(`<button class="bt-btn primary" data-bt-action="event" data-code="${safe(a.asset_code)}">Record event</button>`);
       if (['MANUFACTURER', 'SERVICE'].includes(currentRole()) && !['RECYCLED', 'RETIRED'].includes(a.status)) actionButtons.push(`<button class="bt-btn" data-bt-action="diagnostic" data-code="${safe(a.asset_code)}">Add health test</button>`);
       if (S.meta?.role_can_relink?.[currentRole()] && ['CELL', 'MODULE', 'BATTERY_PACK'].includes(a.asset_type) && !['RECYCLED', 'RETIRED'].includes(a.status)) actionButtons.push(`<button class="bt-btn" data-bt-action="transfer" data-code="${safe(a.asset_code)}">Transfer component</button>`);
+      if(d.passport || d.passport_history?.length) actionButtons.push(`<button class="bt-btn" data-bt-action="passport" data-code="${safe(a.asset_code)}">View digital passport</button>`);
       actionButtons.push(`<a class="bt-btn" href="#/recall?codes=${encodeURIComponent(a.asset_code)}&direction=up">Trace upstream</a>`);
       if (['BATTERY_PACK', 'MODULE', 'VEHICLE', 'STORAGE_SYSTEM'].includes(a.asset_type)) actionButtons.push(`<a class="bt-btn" href="#/recall?codes=${encodeURIComponent(a.asset_code)}&direction=down">Trace contents</a>`);
 
@@ -335,13 +370,15 @@
           ${panel('Passport version history', 'An active passport can be superseded by a linked later version.', simpleTable(['Passport ID', 'Version', 'Status', 'Issued', 'Previous version'], passportRows, 'No passport history is recorded for this asset.'))}
         </div>
         <div class="bt-spacer-14"></div>
+        ${assemblyPanel(d)}
+        <div class="bt-spacer-14"></div>
         ${panel('Dated relationship history', 'Relationship validity uses [valid_from, valid_to); the end date is exclusive.', simpleTable(['Parent → child', 'Relationship', 'Valid from', 'Valid to', 'State'], relationshipTable, 'No parent-child relationships are recorded.'))}
         <div class="bt-spacer-14"></div>
         ${panel('Health test history', 'Measurements are user-entered demo records, not a live BMS feed.', simpleTable(['Test time', 'Test ID', 'SoH', 'Cycles', 'Resistance', 'Temperature'], testRows, 'No diagnostic tests are recorded for this asset.'))}
         <div class="bt-spacer-14"></div>
         ${panel('Lifecycle event history', `${d.events.length} events attached to this asset.`, eventRows ? `<ol class="bt-timeline">${eventRows}</ol>` : empty('No lifecycle events are recorded for this asset.'))}
-        ${d.carbon ? `<div class="bt-spacer-14"></div>${panel('Carbon declaration', 'Stored declaration fields; the prototype does not independently validate the certifier.', `<div class="bt-facts"><div class="bt-fact"><span>Total intensity</span><b>${safe(d.carbon.total_kg_co2e_per_kwh)} kg CO₂e/kWh</b></div><div class="bt-fact"><span>Carbon class</span><b>${safe(d.carbon.carbon_class)}</b></div><div class="bt-fact"><span>Declared by</span><b>${safe(d.carbon.certified_by)}</b></div><div class="bt-fact"><span>Declared at</span><b>${dateOnly(d.carbon.declared_at)}</b></div></div>`)}` : ''}
-        ${d.minerals ? `<div class="bt-spacer-14"></div>${panel('Critical mineral record', 'Stored quantities and recycled-content declarations; not independently certified by this prototype.', `<div class="bt-facts"><div class="bt-fact"><span>Lithium</span><b>${safe(d.minerals.lithium_kg)} kg</b></div><div class="bt-fact"><span>Cobalt</span><b>${safe(d.minerals.cobalt_kg)} kg</b></div><div class="bt-fact"><span>Nickel</span><b>${safe(d.minerals.nickel_kg)} kg</b></div><div class="bt-fact"><span>EPR reference</span><b>${safe(d.minerals.epr_certificate_id || 'Not recorded')}</b></div></div>`)}` : ''}`;
+        ${d.carbon ? `<div class="bt-spacer-14"></div>${panel('Carbon declaration', 'Stored declaration fields; the prototype does not independently validate the certifier.', `<div class="bt-facts"><div class="bt-fact"><span>Total intensity</span><b>${safe(d.carbon.total_kg_co2e_per_kwh)} kg CO₂e/kWh</b></div><div class="bt-fact"><span>Carbon class</span><b>${safe(d.carbon.carbon_class)}</b></div><div class="bt-fact"><span>Declared by</span><b>${safe(d.carbon.certified_by)}</b></div><div class="bt-fact"><span>Declared at</span><b>${dateOnly(d.carbon.declared_at)}</b></div>${[['Raw materials',d.carbon.raw_material_kg_co2e],['Manufacturing',d.carbon.manufacturing_kg_co2e],['Transport',d.carbon.transport_kg_co2e],['Recycling offset',d.carbon.recycling_offset_kg_co2e]].map(([k,v])=>`<div class="bt-fact"><span>${safe(k)}</span><b>${v==null?'Not recorded':safe(v)+' kg CO₂e'}</b></div>`).join('')}</div>`)}` : ''}
+        ${d.minerals ? `<div class="bt-spacer-14"></div>${panel('Critical mineral record', 'Stored quantities and recycled-content declarations; not independently certified by this prototype.', `<div class="bt-facts"><div class="bt-fact"><span>Lithium</span><b>${safe(d.minerals.lithium_kg)} kg</b></div><div class="bt-fact"><span>Cobalt</span><b>${safe(d.minerals.cobalt_kg)} kg</b></div><div class="bt-fact"><span>Nickel</span><b>${safe(d.minerals.nickel_kg)} kg</b></div><div class="bt-fact"><span>EPR reference</span><b>${safe(d.minerals.epr_certificate_id || 'Not recorded')}</b></div>${[['Manganese (kg)',d.minerals.manganese_kg],['Recycled lithium (%)',d.minerals.recycled_lithium_pct],['Recycled cobalt (%)',d.minerals.recycled_cobalt_pct],['Recycled nickel (%)',d.minerals.recycled_nickel_pct]].map(([k,v])=>`<div class="bt-fact"><span>${safe(k)}</span><b>${safe(v??'Not recorded')}</b></div>`).join('')}</div>`)}` : ''}`;
       el('#bt-go-asset', page).addEventListener('submit', event => {
         event.preventDefault();
         const next = new FormData(event.currentTarget).get('asset_code');
@@ -478,7 +515,7 @@
         `<span class="bt-severity ${safe(issue.severity)}">${safe(issue.severity)}</span>`, safe(issue.rule_id), issue.asset_code === '—' ? '—' : assetLink(issue.asset_code),
         `${safe(issue.title)}<div class="bt-subline">${safe(issue.detail)}</div>`, `<span class="mono">${safe(issue.evidence)}</span>`,
         `${safe(issue.suggestion)}<div class="bt-subline">Limit: ${safe(issue.limits)}</div>`,
-        issue.rule_id === 'DQ-002' ? `<button class="bt-btn small" data-bt-action="close-link" data-issue-index="${index}">Guided correction</button>` : chip('Review evidence', 'neutral')
+        ['DQ-002','DQ-006'].includes(issue.rule_id) ? `<button class="bt-btn small" data-bt-action="close-link" data-issue-index="${index}">Guided correction</button>` : chip('Review evidence', 'neutral')
       ]);
       page.innerHTML = `
         ${pageHead('Data quality', 'Quality rules identify inconsistencies in passports, component links and event history. A rule match is evidence to review, not proof of misconduct.', '<button class="bt-btn primary" id="wf-review">Review evidence</button>')}
@@ -508,7 +545,8 @@
       if (action === 'close-dialog') el('#dlg')?.close();
       else if (action === 'event') eventDialog(button.dataset.code || '');
       else if (action === 'diagnostic') diagnosticDialog(button.dataset.code || '');
-      else if (action === 'transfer') transferDialog(button.dataset.code || '');
+      else if (action === 'transfer') await transferDialog(button.dataset.code || '');
+      else if (action === 'passport') passportDialog(await api('/api/lineage/' + encodeURIComponent(button.dataset.code)));
       else if (action === 'verify') {
         button.disabled = true;
         const result = await api('/api/audit/verify');
