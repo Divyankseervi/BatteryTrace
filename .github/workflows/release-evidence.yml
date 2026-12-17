@@ -1,0 +1,125 @@
+name: Unified release evidence
+on:
+  push:
+    branches: [evidence/unified-release-2026-12-17]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow reportlab
+      - run: python -m playwright install --with-deps chromium
+      - name: Capture actual production pages in a new isolated guest workspace
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json, datetime, hashlib, re, os
+          from reportlab.pdfgen import canvas
+          from reportlab.lib.pagesizes import A4, landscape
+          from PIL import Image
+          base='https://batterytrace-nexus-divyank.vercel.app'
+          out=Path('release-evidence'); out.mkdir(exist_ok=True)
+          records=[]; failures=[]
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              ctx=b.new_context(viewport={'width':1440,'height':1000},device_scale_factor=1)
+              g=ctx.new_page();g.set_default_timeout(35000)
+              def wait():
+                  g.wait_for_timeout(500)
+                  try: g.wait_for_load_state('networkidle',timeout=6000)
+                  except: pass
+              def shot(name, title, locator=None, full=False):
+                  path=out/(name+'.png')
+                  if locator is not None:
+                      locator.scroll_into_view_if_needed(); locator.screenshot(path=str(path),timeout=35000)
+                  else:
+                      g.screenshot(path=str(path),full_page=full,animations='disabled')
+                  records.append(dict(file=path.name,title=title,url=g.url,sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+                  print('CAPTURE',name,flush=True)
+              def route(r, selector):
+                  g.goto(base+'/#/'+r,wait_until='domcontentloaded')
+                  g.locator(selector).first.wait_for();wait()
+                  if g.locator('#page .bt-error-box').count(): raise RuntimeError('page error: '+r)
+                  g.evaluate('window.scrollTo(0,0)')
+              def attempt(label,fn):
+                  try:fn()
+                  except Exception as e:
+                      failures.append(dict(label=label,error=str(e)[:600]));print('FAIL',label,str(e)[:180],flush=True)
+              def sections(prefix,title):
+                  shot(prefix+'-page',title+' — full page',full=True)
+                  for i,panel in enumerate(g.locator('#page .bt-card.bt-panel, #page .bt-kpis, #page .bt-toolbar, #page .wf-banner, #page .bt-asset-hero').all(),1):
+                      if not panel.is_visible():continue
+                      h=panel.locator('h2,h3').first
+                      name=h.inner_text() if h.count() else 'Section '+str(i)
+                      shot(prefix+'-section-%02d'%i,title+' — '+name,panel)
+              def role(roleid):
+                  g.locator('#actor').select_option(roleid);wait()
+              def capture_role(rid,label):
+                  route('overview','.bt-kpis');role(rid);sections('overview-'+rid.lower(),label+' dashboard')
+              for rid,label in [('U-MFR','Manufacturer'),('U-SVC','Service'),('U-REC','Recycler'),('U-AUD','Auditor')]:
+                  attempt(label,lambda rid=rid,label=label:capture_role(rid,label))
+              role('U-SVC')
+              for r,selector,title in [('assets','#bt-q','Asset registry'),('lineage/PACK-1001','#bt-go-asset','Passport and lineage'),('ledger','#bt-event-results tbody','Ledger and audit'),('quality','text=DQ-001','Quality and corrections')]:
+                  attempt(r,lambda r=r,selector=selector,title=title:(route(r,selector),sections(r.split('/')[0],title)))
+              def recall():
+                  route('recall','#bt-recall-form')
+                  g.locator('#bt-scope').select_option('batch');g.locator('#bt-scope-value').fill('NC-2024-W03');g.locator('button[form="bt-recall-form"]').click();g.locator('[data-bt-action="recall-json"]').wait_for();wait();sections('recall','Recall and trace')
+              attempt('recall',recall)
+              for tab in ['map','schema','norm','sql','acid','exp','policy','neo4j']:
+                  def lab(tab=tab):
+                      route('lab/'+tab,'#labBody');wait()
+                      if tab=='sql':
+                          g.locator('[data-act="runsql"]').click();wait()
+                      shot('lab-'+tab+'-page','Engineering lab — '+tab,full=True)
+                      for i,el in enumerate(g.locator('#labBody .panel').all(),1):
+                          if el.is_visible():shot('lab-'+tab+'-section-%02d'%i,'Engineering lab '+tab+' — section '+str(i),el)
+                  attempt('lab '+tab,lab)
+              for action,r,selector in [('event','overview','.bt-kpis'),('diagnostic','overview','.bt-kpis'),('transfer','overview','.bt-kpis'),('passport','lineage/PACK-1001','#bt-go-asset'),('close-link','quality','text=DQ-001')]:
+                  def modal(action=action,r=r,selector=selector):
+                      route(r,selector);g.locator('[data-bt-action="'+action+'"]').first.click();g.locator('#dlg').wait_for();wait();shot('modal-'+action,'Operation dialog — '+action,g.locator('#dlg'));g.keyboard.press('Escape')
+                  attempt('modal '+action,modal)
+              def recovery():
+                  route('overview','.bt-kpis');g.locator('#workspaceKey').click();g.locator('#keyDialog').wait_for();shot('workspace-recovery','Workspace recovery (no key shown)',g.locator('#keyDialog'));g.keyboard.press('Escape')
+              attempt('workspace recovery',recovery)
+              g.set_viewport_size({'width':390,'height':844})
+              for r,selector in [('overview','.bt-kpis'),('assets','#bt-q'),('lineage/PACK-1001','#bt-go-asset'),('recall','#bt-recall-form'),('ledger','#bt-ledger-filters'),('quality','text=DQ-001'),('lab','#labBody')]:
+                  attempt('mobile '+r,lambda r=r,selector=selector:(route(r,selector),shot('mobile-'+r.split('/')[0],'Mobile — '+r,full=True)))
+              b.close()
+          manifest={'source':base,'release':'59650fe76d1757065cc906a8fef279e20720bdca','captured_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'run_id':os.environ.get('GITHUB_RUN_ID'),'records':records,'failures':failures}
+          (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
+          c=canvas.Canvas(str(out/'BatteryTrace_Fresh_Screenshot_Appendix.pdf'),pagesize=landscape(A4))
+          w,h=landscape(A4)
+          for rec in records:
+              with Image.open(out/rec['file']) as im:
+                  iw,ih=im.size
+              # Tile very tall pages so evidence is legible rather than reducing to tiny text.
+              maxh=int(iw*(h-105)/(w-64))
+              pieces=max(1,(ih+maxh-1)//maxh)
+              for i in range(pieces):
+                  with Image.open(out/rec['file']) as im:
+                      tile=im.crop((0,i*maxh,iw,min(ih,(i+1)*maxh)))
+                      from reportlab.lib.utils import ImageReader
+                      ratio=min((w-64)/tile.width,(h-105)/tile.height)
+                      c.setFont('Helvetica-Bold',14);c.drawString(32,h-32,rec['title'][:110])
+                      c.setFont('Helvetica',9);c.drawString(32,h-48,rec['url'][:145]);c.drawString(32,22,'Live Chromium capture | '+rec['file']+' | part '+str(i+1)+'/'+str(pieces))
+                      c.drawImage(ImageReader(tile),32,h-64-tile.height*ratio,tile.width*ratio,tile.height*ratio)
+                      c.showPage()
+          c.save()
+          print('CAPTURE_TOTAL',len(records),'FAILURES',len(failures),flush=True)
+          if failures: print(json.dumps(failures),flush=True)
+          if not records: raise RuntimeError('No screenshots captured')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BatteryTrace-live-release-evidence
+          path: release-evidence/
+          retention-days: 30
