@@ -198,10 +198,17 @@ def close_relationship(con, payload: dict, user_id):
                 raise DomainError(f'valid_to must be after valid_from ({r["valid_from"]}).', 'BAD_INTERVAL', 409)
             child = con.execute('SELECT * FROM Asset WHERE asset_id=?', (r['child_asset_id'],)).fetchone()
             parent = con.execute('SELECT asset_code FROM Asset WHERE asset_id=?', (r['parent_asset_id'],)).fetchone()
-            _date_window(con, child, date, label='valid_to')
+            # Historical validity and the time of the audit entry are distinct.
+            # Never backdate a new ledger event to revise historical evidence.
+            recorded_at = date
+            if payload.get('correct_history') is True:
+                if date > domain.today() or date < child['created_at']:
+                    raise DomainError('The corrected date must fall within the asset lifetime.', 'BAD_INTERVAL', 409)
+                recorded_at = domain.today()
+            _date_window(con, child, recorded_at, label='Correction recording date')
             domain.check_transition('TRANSFERRED', child['asset_type'], child['status'], user['role'])
             con.execute('UPDATE AssetRelationship SET valid_to=? WHERE relationship_id=?', (date, rid))
-            ev = audit.append_event(con, asset_id=child['asset_id'], event_type='TRANSFERRED', event_at=date, location='Not recorded',
+            ev = audit.append_event(con, asset_id=child['asset_id'], event_type='TRANSFERRED', event_at=recorded_at, location='Not recorded',
                                     organization=user['organization'], notes=f'CORRECTION: link #{rid} {parent["asset_code"]} → {child["asset_code"]}, end {old_end or "open"} → {date}. Reason: {reason}'[:MAX_NOTES],
                                     actor_id=user['user_id'], evidence_status='SELF_REPORTED', evidence_ref=None, idempotency_key=None)
             return {'ok': True, 'event_id': ev, 'message': 'Relationship corrected.'}
