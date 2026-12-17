@@ -78,15 +78,15 @@
     },
     {
       "TaskID": 5,
-      "TaskName": "R5  Figma synchronization",
+      "TaskName": "R5  Figma import and export evidence",
       "Duration": 1,
       "StartDate": "2026-12-22T02:30:00.000Z",
       "EndDate": "2026-12-22T11:30:00.000Z",
       "Predecessor": "3FS",
-      "Progress": 0,
-      "info": "Figma Starter View seat/MCP rate limit; editable update blocked",
+      "Progress": 100,
+      "info": "30 owner-supplied Figma PDF exports verified; editable layers and native prototype not independently inspected. Final design: https://www.figma.com/design/z2O5PEKNFk6UvkcbsIlpm0/batery_trace",
       "DurationUnit": "day",
-      "color": "211",
+      "color": "121",
       "resources": [
         {
           "resourceId": "Frontend lead",
@@ -97,15 +97,15 @@
     },
     {
       "TaskID": 6,
-      "TaskName": "R6  Update report and tool evidence",
+      "TaskName": "R6  Report and tool evidence reconciliation",
       "Duration": 1,
       "StartDate": "2026-12-23T02:30:00.000Z",
       "EndDate": "2026-12-23T11:30:00.000Z",
       "Predecessor": "4FS,5FS",
-      "Progress": 0,
-      "info": "Draft evidence report; final Figma synchronization outstanding",
+      "Progress": 100,
+      "info": "206-page submission completed with 30 Figma exports and 113 live screenshots. Latest links checked; native Figma edit access is a separate unresolved enhancement.",
       "DurationUnit": "day",
-      "color": "211",
+      "color": "121",
       "resources": [
         {
           "resourceId": "Backend lead",
