@@ -1,0 +1,78 @@
+name: Submission link destination audit
+on:
+  push:
+    branches: ['evidence/unified-release-2026-12-17']
+    paths: ['.github/workflows/submission-link-audit.yml']
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright requests
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          import concurrent.futures,requests,json,os
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          out=Path('link-audit');out.mkdir(exist_ok=True)
+          urls=["https://github.com/Divyankseervi/BatteryTrace","https://github.com/Divyankseervi/BatteryTrace/commit/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d","https://github.com/Divyankseervi/BatteryTrace/commit/106d5ae5231776eeb482db7b885d8d78c444fbf8","https://github.com/Divyankseervi/BatteryTrace/compare/2fb6681a9acad58f68d1073950a626f45d754536...7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/scripts/browser_live.py","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/server.py","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/services.py","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/deploy/vercel/hosted.py","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/sql/schema.sql","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/sql/triggers.sql","https://github.com/Divyankseervi/BatteryTrace/blob/7c01dbbbc21d1373aa730ee7a4df9bf2b27b724d/recall.py","https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/UnifiedRelease.drawio","https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/Lab.gantt","https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/ReleaseEvidence.gantt","https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/Unified-Figma-Handoff.md","https://github.com/Divyankseervi/BatteryTrace/tree/evidence/unified-release-2026-12-17/docs/verification","https://github.com/Divyankseervi/BatteryTrace/actions/runs/50101856337","https://github.com/Divyankseervi/BatteryTrace/actions/runs/50106641289","https://github.com/Divyankseervi/BatteryTrace/actions/runs/50131485885","https://github.com/Divyankseervi/BatteryTrace/actions/runs/50107876452","https://github.com/Divyankseervi/BatteryTrace/actions/runs/50106641289/artifacts/17141183444","https://github.com/Divyankseervi/BatteryTrace/actions/runs/50131485885/artifacts/17153520381","https://raw.githubusercontent.com/Divyankseervi/BatteryTrace/evidence/unified-release-2026-12-17/docs/verification/Lab.gantt","https://raw.githubusercontent.com/Divyankseervi/BatteryTrace/evidence/unified-release-2026-12-17/docs/verification/ReleaseEvidence.gantt","https://raw.githubusercontent.com/Divyankseervi/BatteryTrace/evidence/unified-release-2026-12-17/docs/verification/UnifiedRelease.drawio","https://app.diagrams.net/?splash=0&ui=min#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FDivyankseervi%2FBatteryTrace%2Fevidence%2Funified-release-2026-12-17%2Fdocs%2Fverification%2FUnifiedRelease.drawio","https://www.figma.com/design/z2O5PEKNFk6UvkcbsIlpm0/batery_trace?node-id=0-1","https://www.figma.com/design/AHEZQ8IOfcWPu35KBtPKbz","https://lucid.app/lucidchart/31c76f4e-27e8-4e0b-a150-bf872d5f5227/edit?page=p0","https://lucid.app/lucidchart/31c76f4e-27e8-4e0b-a150-bf872d5f5227/edit?page=p1","https://lucid.app/lucidchart/31c76f4e-27e8-4e0b-a150-bf872d5f5227/edit?page=p2","https://lucid.app/lucidchart/31c76f4e-27e8-4e0b-a150-bf872d5f5227/edit?page=tnxWaSP5g72c","https://vercel.com/divyankseervis-projects/batterytrace-nexus-divyank/4GdVz3uvc857rpT7LpDeH3vEVRyP","https://batterytrace-nexus-divyank.vercel.app/"]
+          def check(u):
+              try:
+                  r=requests.get(u,timeout=25,allow_redirects=True,headers={'User-Agent':'Mozilla/5.0'},stream=True)
+                  return dict(url=u,http=r.status_code,final=r.url,content_type=r.headers.get('content-type'),note='HTTP only; not a content/access proof')
+              except Exception as e:return dict(url=u,error=str(e))
+          with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool: results=list(pool.map(check,urls))
+          checks={}
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              page=b.new_page(viewport={'width':1440,'height':1000})
+              try:
+                  page.goto("https://app.diagrams.net/?splash=0&ui=min#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FDivyankseervi%2FBatteryTrace%2Fevidence%2Funified-release-2026-12-17%2Fdocs%2Fverification%2FUnifiedRelease.drawio",wait_until='domcontentloaded',timeout=60000)
+                  page.get_by_text('Unified release',exact=True).first.wait_for(timeout=45000)
+                  for tab,label in [('Workflow','Open saved unified workspace'),('Deliverables','Unified UI designs'),('Phases','Unified client views'),('Ownership','Joint review'),('Unified release','Python API / validation / transactions')]:
+                      page.get_by_text(tab,exact=True).first.click()
+                      page.get_by_text(label,exact=True).first.wait_for(timeout=20000)
+                      page.screenshot(path=str(out/('drawio-'+tab.lower().replace(' ','-')+'.png')))
+                  checks['drawio']='PASS: direct report URL opens all five actual BatteryTrace diagrams'
+              except Exception as e:checks['drawio']='FAIL: '+str(e)[:500];page.screenshot(path=str(out/'drawio-failure.png'))
+              try:
+                  page.goto('https://www.onlinegantt.com/',wait_until='domcontentloaded',timeout=60000);page.wait_for_timeout(3000)
+                  if not page.locator('input[type=file]').count():
+                      for label in ['Free Gantt Chart','Launch','Start','Open (.gantt file)','Open']:
+                          a=page.get_by_text(label,exact=False).first
+                          if a.count() and a.is_visible():
+                              try:a.click(timeout=2500);page.wait_for_timeout(1500)
+                              except:pass
+                              if page.locator('input[type=file]').count():break
+                  if not page.locator('input[type=file]').count():
+                      page.goto('https://www.onlinegantt.com/#/gantt',wait_until='domcontentloaded');page.wait_for_timeout(3000)
+                  for name,label in [('Lab.gantt','A  Planning'),('ReleaseEvidence.gantt','R5  Figma import and export evidence')]:
+                      rr=requests.get("https://raw.githubusercontent.com/Divyankseervi/BatteryTrace/evidence/unified-release-2026-12-17/docs/verification/"+name,timeout=20);rr.raise_for_status();f=out/name;f.write_bytes(rr.content);json.loads(rr.content)
+                      if not page.locator('input[type=file]').count():page.get_by_text('Open',exact=False).first.click();page.wait_for_timeout(1000)
+                      page.locator('input[type=file]').first.set_input_files(str(f))
+                      page.get_by_text(label,exact=False).first.wait_for(timeout=30000);page.screenshot(path=str(out/(name+'.png')))
+                  checks['gantt']='PASS: both exact downloadable report files opened in Online Gantt with expected labels'
+              except Exception as e:checks['gantt']='FAIL: '+str(e)[:500]
+              for name,u in [('figma',"https://www.figma.com/design/z2O5PEKNFk6UvkcbsIlpm0/batery_trace?node-id=0-1"),('lucid',"https://lucid.app/lucidchart/31c76f4e-27e8-4e0b-a150-bf872d5f5227/edit?page=tnxWaSP5g72c"),('live','https://batterytrace-nexus-divyank.vercel.app/')]:
+                  try:
+                      page.goto(u,wait_until='domcontentloaded',timeout=30000);page.wait_for_timeout(2000)
+                      checks[name]=dict(url=page.url,title=page.title(),body=page.locator('body').inner_text(timeout=10000)[:350],note='Unauthenticated browser; sign-in may be required')
+                      if name=='live':page.get_by_text('BatteryTrace',exact=False).first.wait_for(timeout=15000);checks[name]['verified']='BatteryTrace rendered'
+                  except Exception as e:checks[name]={'error':str(e)[:300]}
+              b.close()
+          (out/'audit.json').write_text(json.dumps({'urls':results,'checks':checks},indent=2))
+          print('LINK_AUDIT',json.dumps({'urls':results,'checks':checks}),flush=True)
+          assert checks.get('drawio','').startswith('PASS'),checks
+          assert checks.get('gantt','').startswith('PASS'),checks
+          
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: submission-link-audit
+          path: link-audit/
