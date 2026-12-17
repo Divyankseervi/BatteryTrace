@@ -19,7 +19,9 @@ Required editable frames: four role dashboards; registry; passport/lineage; reca
 - [draw.io native source](https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/UnifiedRelease.drawio) and [editor](https://app.diagrams.net/).
 - [Online Gantt baseline](https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/Lab.gantt), [release schedule](https://github.com/Divyankseervi/BatteryTrace/blob/evidence/unified-release-2026-12-17/docs/verification/ReleaseEvidence.gantt), and [editor](https://www.onlinegantt.com/). Baseline dates remain estimates.
 - [Lucidchart activity, PERT, CPM and release verification](https://lucid.app/lucidchart/31c76f4e-27e8-4e0b-a150-bf872d5f5227/edit?page=tnxWaSP5g72c) — release page updated to show actual Figma exports and capture count.
-- [Native editor evidence run](https://github.com/Divyankseervi/BatteryTrace/actions/runs/50107876452) — historical successful import of draw.io/Gantt before the schedule-status reconciliation.
+- [Reconciled native editor evidence run](https://github.com/Divyankseervi/BatteryTrace/actions/runs/50131485885) — successful real draw.io editor checks and revised Online Gantt import, including R5/R6 milestones; current Lucidchart PNG exported directly from page four.
+- [Reconciled editable sources and original editor captures](https://github.com/Divyankseervi/BatteryTrace/actions/runs/50131485885/artifacts/17153520381) — SHA-256 `2480f15fe9d48b1102b38596421f7e45369956b7cfa29984cbc79a132c0d5982`; archive expires 17 March 2027. Retain a local copy.
+- [Original native editor evidence run](https://github.com/Divyankseervi/BatteryTrace/actions/runs/50107876452) — historical editor import before the schedule-status reconciliation.
 - SQLite/Neo4j remain the implemented databases; no Supabase migration is claimed.
 
 Reviewed 18 December 2026. No application changes or new deployment were made for this documentation-only reconciliation.
