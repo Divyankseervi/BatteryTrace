@@ -127,20 +127,33 @@
     });
   }
 
+  async function collectAssets(type = '') {
+    const items=[]; let total=0;
+    for(let offset=0;offset<5000;offset+=200){
+      const query=new URLSearchParams({limit:'200',offset:String(offset),sort:'code'});
+      if(type)query.set('type',type);
+      const response=await api('/api/assets?'+query);
+      total=response.total;items.push(...response.items);
+      if(items.length>=total || !response.items.length)break;
+    }
+    return {items,total};
+  }
+
   async function transferDialog(childCode = '') {
     const user = currentUser();
     if (!S.meta?.role_can_relink?.[user?.role]) {
       flash('The selected role cannot change component relationships.', 'warn');
       return;
     }
-    const records=(await api('/api/assets?limit=200&sort=code')).items;
+    const inventory=await collectAssets();
+    const records=inventory.items;
     const eligible=records.filter(a=>!['RECYCLED','RETIRED'].includes(a.status));
     const presetPairs=[['Tata Nexon installation','PACK-NEXON-02','VEH-NEXON-EV','Factory assembly'],['Mahindra XUV installation','PACK-XUV-01','VEH-XUV400','Factory assembly'],['Solar BESS repurposing','PACK-SOLAR-02','STORE-SOLAR-02','Second-life storage']].filter(([,c,p])=>eligible.some(a=>a.asset_code===c)&&eligible.some(a=>a.asset_code===p));
-    const presets=`<div class="full"><p class="bt-note">Select a recorded component and compatible host. Presets fill the form only; review before saving.</p><div class="bt-head-actions">${presetPairs.map(([label,c,p,reason])=>`<button type="button" class="bt-btn small" data-preset-child="${safe(c)}" data-preset-parent="${safe(p)}" data-preset-reason="${safe(reason)}">${safe(label)}</button>`).join('')}</div></div>`;
+    const presets=`<div class="full"><p class="bt-note">Select a recorded component and compatible host. ${inventory.total>records.length?'Selection limited to the first 5,000 assets. ':''}Presets fill the form only; review before saving.</p><div class="bt-head-actions">${presetPairs.map(([label,c,p,reason])=>`<button type="button" class="bt-btn small" data-preset-child="${safe(c)}" data-preset-parent="${safe(p)}" data-preset-reason="${safe(reason)}">${safe(label)}</button>`).join('')}</div></div>`;
     const body = [presets,
       field('Component / child asset', 'child_code', { options:[{value:'',label:'Choose component'},...eligible.filter(a=>['CELL','MODULE','BATTERY_PACK'].includes(a.asset_type)).map(a=>({value:a.asset_code,label:a.asset_code+' · '+typeName(a.asset_type),selected:a.asset_code===childCode}))] }),
       field('New parent asset', 'new_parent_code', { options:[{value:'',label:'Choose compatible parent'}] }),
-      field('Effective date', 'effective_date', { type: 'date', value: today() }),
+      field('Effective date', 'effective_date', { type: 'date', value: today(), max: today() }),
       field('Location', 'location', { required: false, placeholder: 'Facility or city' }),
       field('Reason for transfer', 'reason', { multiline: true, full: true }),
       `<div class="full bt-head-actions">${['Factory assembly','Routine fleet swap','Second-life storage'].map(reason=>`<button type="button" class="bt-btn small" data-transfer-reason="${safe(reason)}">${safe(reason)}</button>`).join('')}</div>`
@@ -159,7 +172,7 @@
     all('[data-transfer-reason]',form).forEach(b=>b.onclick=()=>{form.elements.reason.value=b.dataset.transferReason;});
   }
 
-  function closeLinkDialog(issueIndex) {
+  async function closeLinkDialog(issueIndex) {
     const issue = state.issues[issueIndex];
     if (!issue || !['DQ-002','DQ-006'].includes(issue.rule_id)) return;
     if (!S.meta?.role_can_relink?.[currentRole()]) {
@@ -171,12 +184,21 @@
       flash('No relationship IDs were supplied by the data-quality finding.', 'bad');
       return;
     }
-    const body = `<div class="bt-warning-box full">${safe(issue.detail)}<br>Check the physical record before deciding which link is obsolete.</div>${field('Relationship to close', 'relationship_id', { options: ids.map(id => ({ value: id, label: `Link #${id}` })) })}${field('Effective closure date', 'valid_to', { type: 'date', value: today() })}${field('Correction reason', 'reason', { full: true, multiline: true })}`;
-    openDialog(issue.rule_id==='DQ-006'?'Review historical overlap':'Correct a conflicting parent link', body, 'Close selected link', async form => {
+    const lineage = await api('/api/lineage/' + encodeURIComponent(issue.asset_code));
+    const links = lineage.relationships.filter(r => ids.includes(String(r.relationship_id)));
+    const historical = issue.rule_id === 'DQ-006';
+    const candidates = links.filter(r => !r.valid_to || historical);
+    if (!candidates.length) { flash('No eligible link remains. Refresh findings.','warn'); return; }
+    const body = `<div class="bt-warning-box full">${safe(issue.detail)}<br>Use the original transfer record to choose the correct end date. Closed intervals may only be shortened, never extended.</div>${field('Relationship to correct', 'relationship_id', { options: candidates.map(r => ({value:r.relationship_id,label:'#'+r.relationship_id+' · '+r.p_code+' → '+r.c_code+' ('+r.valid_from+' to '+(r.valid_to||'open')+')'})) })}${field('Corrected end date','valid_to',{type:'date'})}<div class="full bt-note" id="bt-correction-boundary"></div>${field('Correction reason','reason',{full:true,multiline:true})}`;
+    openDialog(historical?'Review historical overlap':'Correct a conflicting parent link', body, 'Save documented correction', async form => {
       const data = Object.fromEntries(new FormData(form).entries());
-      await api('/api/relationships/close', { body: data });
-      flash('Relationship closed and a corrective event appended to the ledger.', 'ok');
+      data.correct_history = historical;
+      await api('/api/relationships/close', { body:data });
+      flash('Correction recorded in the ledger. Review remaining findings.','ok');
     });
+    const form=el('#bt-action-form');
+    const refresh=()=>{const r=candidates.find(x=>String(x.relationship_id)===form.elements.relationship_id.value);if(!r)return;const start=new Date(r.valid_from+'T00:00:00Z');start.setUTCDate(start.getUTCDate()+1);form.elements.valid_to.min=start.toISOString().slice(0,10);const end=r.valid_to?new Date(r.valid_to+'T00:00:00Z'):null;if(end)end.setUTCDate(end.getUTCDate()-1);form.elements.valid_to.max=end?end.toISOString().slice(0,10):today();form.elements.valid_to.value='';el('#bt-correction-boundary',form).textContent='Current interval: '+r.valid_from+' to '+(r.valid_to||'open')+'. Select a date supported by evidence.';};
+    form.elements.relationship_id.addEventListener('change',refresh);refresh();
   }
 
   async function loadAssets(page, params = {}) {
@@ -203,10 +225,10 @@
   }
 
 function roleDashboard(packs, summary, user, assets) {
-  const role=user?.role||'SERVICE', active=packs.filter(a=>a.status==='ACTIVE'), stock=active.filter(a=>Number(a.open_parents)===0), fleet=active.filter(a=>Number(a.open_parents)>0), recovery=packs.filter(a=>['SECOND_LIFE','RECYCLED','RETIRED'].includes(a.status)), measured=fleet.filter(a=>a.latest_soh!=null&&Number.isFinite(Number(a.latest_soh)));
+  const role=user?.role||'SERVICE', active=packs.filter(a=>a.status==='ACTIVE'), stock=active.filter(a=>Number(a.open_parents)===0), fleet=active.filter(a=>Number(a.open_parents)===1), recovery=packs.filter(a=>['SECOND_LIFE','RECYCLED','RETIRED'].includes(a.status)), measured=fleet.filter(a=>a.latest_soh!=null&&Number.isFinite(Number(a.latest_soh)));
   const avg=measured.length?(measured.reduce((t,a)=>t+Number(a.latest_soh),0)/measured.length).toFixed(1)+'%':'No tests';
   const definitions={
-    MANUFACTURER:['Assembly and inventory',stock,[['Unassigned active packs',stock.length],['Linked active packs',fleet.length],['Active passports',summary.active_passports]],'transfer','Install / transfer'],
+    MANUFACTURER:['Assembly and inventory',stock,[['Unassigned active packs',stock.length],['Unambiguously linked active packs',fleet.length],['Active passports',summary.active_passports]],'transfer','Install / transfer'],
     SERVICE:['Fleet health and servicing',fleet,[['Linked active packs',fleet.length],['Measured packs',measured.length],['Mean measured SoH',avg]],'diagnostic','Log health test'],
     RECYCLER:['Second-life and material recovery',recovery,[['Second-life packs',packs.filter(a=>a.status==='SECOND_LIFE').length],['Recycled packs',packs.filter(a=>a.status==='RECYCLED').length],['Retired packs',packs.filter(a=>a.status==='RETIRED').length]],'event','Record lifecycle event'],
     AUDITOR:['Integrity and trace review',packs,[['Events checked',summary.audit?.checked??'Not checked'],['Open findings',summary.issues],['Chain status',summary.audit?.ok===true?'Passed':summary.audit?.ok===false?'Failed':'Unknown']],null,null]
@@ -214,7 +236,7 @@ function roleDashboard(packs, summary, user, assets) {
   const [title,rows,metrics,action,label]=definitions[role]||definitions.SERVICE;
   const allowed=action==='transfer'?S.meta?.role_can_relink?.[role]:action==='diagnostic'?['MANUFACTURER','SERVICE'].includes(role):action==='event'?(S.meta?.role_events?.[role]||[]).length:false;
   const cards=`<div class="bt-kpis bt-kpis-three">${metrics.map(([name,value])=>cardKpi(name,typeof value==='number'?fmtNum(value):value,'From recorded data','•')).join('')}</div>`;
-  const table=simpleTable(['Pack','Batch','Placement','Status','SoH','Action'],rows.map(a=>[assetLink(a.asset_code),safe(a.batch_code||'Not recorded'),safe(a.host_product||a.current_location||'Not recorded'),statusChip(a.status),a.latest_soh==null?'Not tested':safe(a.latest_soh)+'%',allowed?`<button class="bt-btn small" data-bt-action="${safe(action)}" data-code="${safe(a.asset_code)}">${safe(label)}</button>`:`<a class="bt-btn small" href="${assetHref(a.asset_code)}">Inspect</a>`]),'No matching packs.');
+  const table=simpleTable(['Pack','Batch','Placement','Status','SoH','Action'],rows.map(a=>[assetLink(a.asset_code),safe(a.batch_code||'Not recorded'),Number(a.open_parents)>1?chip('Conflicting parents','bad'):safe(a.host_product||a.current_location||'Not recorded'),statusChip(a.status),a.latest_soh==null?'Not tested':safe(a.latest_soh)+'%',allowed?`<button class="bt-btn small" data-bt-action="${safe(action)}" data-code="${safe(a.asset_code)}">${safe(label)}</button>`:`<a class="bt-btn small" href="${assetHref(a.asset_code)}">Inspect</a>`]),'No matching packs.');
   return panel(title,`${roleName(role)} view · ${packs.length} pack records loaded${assets.total>assets.items.length?' (partial result)':''}. Recorded health is not live telemetry.`,cards+table,role==='AUDITOR'?'<a class="bt-btn small" href="#/quality">Review findings</a>':'');
 }
 
@@ -238,7 +260,7 @@ function passportDialog(d) {
     page.innerHTML = loading('Reading the BatteryTrace dataset…');
     try {
       const [summary, events, assets] = await Promise.all([
-        api('/api/summary'), api('/api/events?limit=7'), api('/api/assets?limit=200&sort=type')
+        api('/api/summary'), api('/api/events?limit=7'), collectAssets('BATTERY_PACK')
       ]);
       const packs = assets.items.filter(a => a.asset_type === 'BATTERY_PACK');
       const audit = summary.audit || {};
@@ -582,7 +604,7 @@ function passportDialog(d) {
         const dlgForm = el('#bt-action-form');
         if (dlgForm) dlgForm.addEventListener('submit', e => e.preventDefault(), { once: true });
         const submit = el('#bt-dialog-submit'); if (submit) submit.style.display = 'none';
-      } else if (action === 'close-link') closeLinkDialog(Number(button.dataset.issueIndex));
+      } else if (action === 'close-link') await closeLinkDialog(Number(button.dataset.issueIndex));
       else if (action === 'recall-json' && state.lastRecall) {
         const url = URL.createObjectURL(new Blob([JSON.stringify(state.lastRecall.report, null, 2)], { type: 'application/json' }));
         const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'batterytrace-recall.json'; anchor.click();
