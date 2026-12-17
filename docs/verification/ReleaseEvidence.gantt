@@ -64,10 +64,10 @@
       "StartDate": "2026-12-22T02:30:00.000Z",
       "EndDate": "2026-12-22T11:30:00.000Z",
       "Predecessor": "3FS",
-      "Progress": 0,
-      "info": "Evidence run 50105130799; progress withheld until artifact inspection",
+      "Progress": 100,
+      "info": "Run 50106641289: 113 live screenshots, zero capture failures; all hashes recorded",
       "DurationUnit": "day",
-      "color": "211",
+      "color": "121",
       "resources": [
         {
           "resourceId": "Backend lead",
@@ -84,7 +84,7 @@
       "EndDate": "2026-12-22T11:30:00.000Z",
       "Predecessor": "3FS",
       "Progress": 0,
-      "info": "Blocked by Figma Starter seat and MCP allowance",
+      "info": "Figma Starter View seat/MCP rate limit; editable update blocked",
       "DurationUnit": "day",
       "color": "211",
       "resources": [
@@ -103,7 +103,7 @@
       "EndDate": "2026-12-23T11:30:00.000Z",
       "Predecessor": "4FS,5FS",
       "Progress": 0,
-      "info": "Final approval after evidence completeness",
+      "info": "Draft evidence report; final Figma synchronization outstanding",
       "DurationUnit": "day",
       "color": "211",
       "resources": [
