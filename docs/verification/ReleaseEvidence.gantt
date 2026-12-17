@@ -1,0 +1,209 @@
+{
+  "data": [
+    {
+      "TaskID": 1,
+      "TaskName": "R1  Unified navigation and workflows",
+      "Duration": 1,
+      "StartDate": "2026-12-17T02:30:00.000Z",
+      "EndDate": "2026-12-17T11:30:00.000Z",
+      "Predecessor": "",
+      "Progress": 100,
+      "info": "Main 7c01dbb; merged release",
+      "DurationUnit": "day",
+      "color": "121",
+      "resources": [
+        {
+          "resourceId": "Backend lead",
+          "resourceName": "Backend lead",
+          "unit": 100
+        }
+      ]
+    },
+    {
+      "TaskID": 2,
+      "TaskName": "R2  Backend and Chromium acceptance",
+      "Duration": 1,
+      "StartDate": "2026-12-18T02:30:00.000Z",
+      "EndDate": "2026-12-18T11:30:00.000Z",
+      "Predecessor": "1FS",
+      "Progress": 100,
+      "info": "Run 50101856337 passed before planned date",
+      "DurationUnit": "day",
+      "color": "121",
+      "resources": [
+        {
+          "resourceId": "Backend lead",
+          "resourceName": "Backend lead",
+          "unit": 100
+        }
+      ]
+    },
+    {
+      "TaskID": 3,
+      "TaskName": "R3  Vercel release verification",
+      "Duration": 1,
+      "StartDate": "2026-12-21T02:30:00.000Z",
+      "EndDate": "2026-12-21T11:30:00.000Z",
+      "Predecessor": "2FS",
+      "Progress": 100,
+      "info": "Deployment READY and read endpoints HTTP 200",
+      "DurationUnit": "day",
+      "color": "121",
+      "resources": [
+        {
+          "resourceId": "Backend lead",
+          "resourceName": "Backend lead",
+          "unit": 100
+        }
+      ]
+    },
+    {
+      "TaskID": 4,
+      "TaskName": "R4  Fresh screenshot evidence",
+      "Duration": 1,
+      "StartDate": "2026-12-22T02:30:00.000Z",
+      "EndDate": "2026-12-22T11:30:00.000Z",
+      "Predecessor": "3FS",
+      "Progress": 0,
+      "info": "Evidence run 50105130799; progress withheld until artifact inspection",
+      "DurationUnit": "day",
+      "color": "211",
+      "resources": [
+        {
+          "resourceId": "Backend lead",
+          "resourceName": "Backend lead",
+          "unit": 100
+        }
+      ]
+    },
+    {
+      "TaskID": 5,
+      "TaskName": "R5  Figma synchronization",
+      "Duration": 1,
+      "StartDate": "2026-12-22T02:30:00.000Z",
+      "EndDate": "2026-12-22T11:30:00.000Z",
+      "Predecessor": "3FS",
+      "Progress": 0,
+      "info": "Blocked by Figma Starter seat and MCP allowance",
+      "DurationUnit": "day",
+      "color": "211",
+      "resources": [
+        {
+          "resourceId": "Frontend lead",
+          "resourceName": "Frontend lead",
+          "unit": 100
+        }
+      ]
+    },
+    {
+      "TaskID": 6,
+      "TaskName": "R6  Update report and tool evidence",
+      "Duration": 1,
+      "StartDate": "2026-12-23T02:30:00.000Z",
+      "EndDate": "2026-12-23T11:30:00.000Z",
+      "Predecessor": "4FS,5FS",
+      "Progress": 0,
+      "info": "Final approval after evidence completeness",
+      "DurationUnit": "day",
+      "color": "211",
+      "resources": [
+        {
+          "resourceId": "Backend lead",
+          "resourceName": "Backend lead",
+          "unit": 100
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "resourceId": "Backend lead",
+      "resourceName": "Backend lead"
+    },
+    {
+      "resourceId": "Frontend lead",
+      "resourceName": "Frontend lead"
+    }
+  ],
+  "projectStartDate": null,
+  "projectEndDate": null,
+  "advanced": {
+    "columns": [
+      {
+        "name": "Task ID",
+        "width": "70",
+        "show": true
+      },
+      {
+        "name": "Task Name",
+        "width": "350",
+        "show": true
+      },
+      {
+        "name": "Start Date",
+        "width": "130",
+        "show": false
+      },
+      {
+        "name": "End Date",
+        "width": "130",
+        "show": false
+      },
+      {
+        "name": "Duration",
+        "width": "130",
+        "show": false
+      },
+      {
+        "name": "Progress %",
+        "width": "150",
+        "show": true
+      },
+      {
+        "name": "Dependency",
+        "width": "150",
+        "show": true
+      },
+      {
+        "name": "Resources",
+        "width": "200",
+        "show": false
+      },
+      {
+        "name": "Color",
+        "width": "100",
+        "show": false
+      },
+      {
+        "name": "Notes",
+        "width": "200",
+        "show": true
+      }
+    ],
+    "zoomLevel": 0,
+    "timezone": "Asia/Calcutta",
+    "timezoneOffset": -330,
+    "dependencyConflict": "Add Offset to Dependency",
+    "dateFormat": "yyyy-MM-dd",
+    "timeFormat": "HH:mm",
+    "firstDayOfWeek": 0,
+    "workWeek": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday"
+    ],
+    "workTime": [
+      {
+        "from": 8,
+        "to": 12
+      },
+      {
+        "from": 13,
+        "to": 17
+      }
+    ],
+    "holidays": []
+  }
+}
